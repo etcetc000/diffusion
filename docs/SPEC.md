@@ -32,7 +32,9 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
 
 ## 3. Buffer
 
-- Pack stereo as two int16 halves per word (left high, right low): 131,072 frames ≈ 2.97 s.
+- Pack stereo as two int16 halves per word (left high, right low). The last 2,048 words hold the
+  smear allpasses (§5); the rest is the echo line: 129,024 frames ≈ 2.93 s. The smear words are
+  zeroed on the first block after `initialize()`.
 - The buffer is **never cleared** and is shared with stock delay/reverb. Track `written` frames since
   `initialize()`; any read position older than `written` returns 0.
 - `buffer.words == nullptr` (effect not in a send): write silence to both channels and return.
@@ -52,37 +54,57 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
 ## 5. Feedback loop (per sample, per channel)
 
 ```
-in   = send input (Q31)
-rd   = fractional read at (write − offset ± wow), linear interpolation
-loop = HP1(rd)  → LP1(loop) → sat(loop)
+in    = send input (Q31)
+rd    = fractional read at (write − offset − warble), linear interpolation
+loop  = HP1(rd) → LP1 → smear (4 allpasses) → limiter → sat(drive · loop) · makeup
 write = sat(in + loop × feedback)
-out  = rd
+out   = rd
 ```
+
+The loop runs at half scale. Four pieces follow Chase Bliss's CHOMPI firmware
+(github.com/CHOMPI-Club/CHOMPI, MIT, `firmware/chompi-tape/code/src/`), ported to fixed point:
 
 - HP1: one-pole high-pass, corner 80 Hz at feedback 0 rising to 300 Hz at feedback 1.05, so the
   low end never builds up.
 - LP1: one-pole low-pass, corner `600 × 10^(1.3 × tone)` Hz (600 Hz..12 kHz).
-- `sat(x)`: `x − x³/3` on a ±1 normalised Q31 value, applied after clamping to ±1. This is what keeps
-  105 % feedback bounded.
-- Wow: a slow sine (0.4 Hz left, 0.47 Hz right) on the read offset, depth `0.3 + 2.7 × tone` ms in frames.
-- All coefficients from tables or computed once per block; no float, no 64-bit, no per-sample divide.
+- **Smear** (`reverb.h` / `fx_engine.h`, Emilie Gillet's Griesinger input diffusers): four stereo
+  allpasses of 150, 214, 319 and 527 frames in one masked power-of-two region with one decrementing
+  write pointer, coefficient `0.6 × feedback`. Each pass through the loop diffuses a repeat further,
+  so a dub echo turns into a wash as it fades.
+- **Limiter** (`limiter.h`, from stmlib): peak follower with attack 0.05 and release 0.0004 per
+  sample; gain = 0.5 FS / peak above 0.5 FS, one reciprocal per block, ramped across the block.
+- **Drive** (`DSPEngine::ApplyFx`): drive rises from 1 at feedback 0.6 to 2.7 at 1.05, with makeup
+  `1/drive`. Chompi's output curve `1 − 0.7 · sat(0.4 · (drive − 1))` was tried first and left the
+  loop gain at about 1.5 at 90% feedback, so tails never decayed. `1/drive` keeps small signals at
+  unity and only saturates peaks.
+- **Peak compensation** (a fix to this spec): one-pole HP at fh and LP at fl peak at `fl/(fl + fh)`,
+  only 0.67 at tone 0, so as first written 105% could never run away. The loop is scaled by
+  `1 + fh/fl` (a 17-entry 600/fl table by tone), so Feedback is the loop gain at the passband peak.
+- `sat(x)`: `x − x³/3` on a ±1 normalised Q31 value, applied after clamping to ±1. With the
+  limiter, this keeps 105 % feedback bounded: it sustains and slowly builds at about 0.05–0.07 RMS.
+- **Warble** (`Warble.h`), in place of steady sine wow: each block, with a chance of
+  `(0.1 + 30 × tone)` per second, pick a random target in `0..(0.3 + 2.7 × tone)` ms and a random
+  glide of up to 1e-4 per sample, then one-pole toward it. Shared by both channels, as in Chompi.
+- Read offsets are ramped linearly across each block (time slew and warble), so nothing steps.
+- All coefficients from tables or computed once per block (two divides per block); no float, no
+  64-bit, no per-sample divide.
 
-## 6. State (≈ 56 bytes)
+## 6. State (88 bytes)
 
-```cpp
-struct State {
-    u32 write, written;          // frame index, frames written since initialize
-    i32 offset, target;          // current and target read offset, Q16 frames
-    i32 hp_l, hp_r, lp_l, lp_r;  // filter states
-    u32 wow_l, wow_r;            // LFO phases
-    i32 smooth_fb, smooth_tone;  // smoothed controls
-    u32 initialized;
-};
-```
+See `core.h`: echo write index and `written`, smear pointer, slewed time and per-channel read
+offsets (Q8 frames), warble offset/target/glide and its random seed, the four loop filter states,
+limiter peak and gain, smoothed feedback and tone, and `primed`.
 
-`initialize()` zeroes everything and sets `written = 0`. It also runs on an engine reset, so keep it short.
+`initialize()` zeroes everything; the first `process` then clears the smear words and snaps the
+controls and offsets. It also runs on an engine reset, so keep it short.
 
-## 7. Sound tests (`tests/`, run by `python open-xy/sdk.py test --machine diffusion`)
+## 7. Sound tests
+
+Tests 8–10 cover the CHOMPI additions: smear lowers the third repeat's crest factor at high
+feedback; warble retriggers and stays inside its depth; drive at 1.05 keeps the second repeat within
+3 dB (per unit feedback) of 0.9. Test 11: tails die away below 100% (0.9, 0.95) and fade at 1.0.
+
+### Spec tests (`tests/`, run by `python open-xy/sdk.py test --machine diffusion`)
 
 1. **Timing** — 120 BPM, time = 1/8 dotted, impulse into the left send: first repeat at 16,537 ±16 frames.
 2. **No stale reads** — fill a fake buffer with a constant before `initialize()`: output before the

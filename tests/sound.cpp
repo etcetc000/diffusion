@@ -1,35 +1,234 @@
-// The machine's own sound checks, compiled for the host and run by
-// python sdk.py test --machine <folder>. Extend them as the sound grows.
+// Diffusion's sound checks (SPEC section 7), compiled for the host and run by
+// python sdk.py test --machine <folder>.
 #include "../fx.cpp"
+#include <cmath>
 #include <cstdio>
+#include <vector>
 
-int main() {
-    static diffusion::State state;
-    diffusion::initialize(state);
-    opxy::i32 left[opxy::block_frames], right[opxy::block_frames];
-    const opxy::i32 parameters[8] = {0x7fffffff, 0x7fffffff, 0x7fffffff};
-    // Full-scale input at full drive, then silence: the drive keeps each
-    // sample's sign (a wrapped peak would flip it), and silence in gives
-    // silence out.
-    for (unsigned block = 0; block < 64; ++block) {
-        opxy::i32 in_left[opxy::block_frames], in_right[opxy::block_frames];
-        for (unsigned i = 0; i < opxy::block_frames; ++i) {
-            in_left[i] = left[i] = block < 32 ? (i & 1 ? 0x7fffffff : -0x7fffffff - 1) : 0;
-            in_right[i] = right[i] = left[i] / 3;
-        }
-        diffusion::process(state, left, right, parameters);
-        for (unsigned i = 0; i < opxy::block_frames; ++i) {
-            const bool flipped = (left[i] < 0 && in_left[i] > 0) || (left[i] > 0 && in_left[i] < 0) ||
-                                 (right[i] < 0 && in_right[i] > 0) || (right[i] > 0 && in_right[i] < 0);
-            if (flipped || (block >= 4 && block < 32 && !left[i])) {
-                std::puts("FAIL the drive changes a sample's sign or drops it");
-                return 1;
+namespace {
+using diffusion::State;
+const double fs = 44100.0, pi = 3.14159265358979323846;
+const opxy::u32 kWords = 131072;
+opxy::i32 memory[kWords];
+int failures = 0;
+
+void check(bool ok, const char* what) {
+    if (!ok) { std::printf("FAIL %s\n", what); ++failures; }
+}
+
+opxy::i32 q31(double x) { return x >= 1 ? 0x7fffffff : static_cast<opxy::i32>(std::lround(x * 2147483647.0)); }
+opxy::i32 division(unsigned index) { return q31((index + 0.5) / 8); }  // 5 = 1/8 dotted, 6 = 1/4
+opxy::i32 feedback(double amount) { return q31(amount / 1.05); }
+
+struct Run {
+    opxy::i32 p[8];
+    opxy::Transport transport;
+    State state;
+    std::vector<double> l, r;
+    Run(double fb, double tone, unsigned time = 5) : transport(), state() {
+        for (unsigned i = 0; i < 8; ++i) p[i] = 0;
+        p[0] = division(time); p[1] = feedback(fb); p[2] = q31(tone); p[3] = 0x7fffffff;
+        transport.bpm_x10 = 1200;
+        diffusion::initialize(state);
+    }
+    // in(frame, channel) gives the send input; renders whole blocks.
+    template <class F> void play(unsigned frames, F in, opxy::Buffer buffer) {
+        opxy::i32 bl[64], br[64];
+        for (unsigned done = 0; done < frames; done += 64) {
+            for (unsigned i = 0; i < 64; ++i) {
+                const unsigned n = static_cast<unsigned>(l.size()) + i;
+                bl[i] = q31(in(n, 0));
+                br[i] = q31(in(n, 1));
             }
-            if (block >= 32 && (left[i] || right[i])) {
-                std::puts("FAIL sound out of silence");
-                return 1;
+            diffusion::process(state, buffer, transport, bl, br, p);
+            for (unsigned i = 0; i < 64; ++i) {
+                l.push_back(bl[i] / 2147483648.0);
+                r.push_back(br[i] / 2147483648.0);
             }
         }
     }
-    return 0;
+    template <class F> void play(unsigned frames, F in) { play(frames, in, opxy::Buffer{memory, kWords}); }
+};
+
+double silence(unsigned, int) { return 0; }
+
+opxy::u32 noise_seed = 22222;
+double noise() {
+    noise_seed = noise_seed * 1664525u + 1013904223u;
+    return (static_cast<opxy::i32>(noise_seed) / 2147483648.0) * 0.5;
+}
+
+double rms(const std::vector<double>& x, unsigned from, unsigned n) {
+    double s = 0;
+    for (unsigned i = from; i < from + n; ++i) s += x[i] * x[i];
+    return std::sqrt(s / n);
+}
+
+double centroid(const std::vector<double>& x, unsigned from, unsigned n) {
+    double weighted = 0, total = 0;
+    for (double hz = 50; hz < 12000; hz += 50) {
+        double re = 0, im = 0;
+        for (unsigned i = 0; i < n; ++i) {
+            const double a = 2 * pi * hz * i / fs;
+            re += x[from + i] * std::cos(a);
+            im -= x[from + i] * std::sin(a);
+        }
+        const double m = std::sqrt(re * re + im * im);
+        weighted += m * hz;
+        total += m;
+    }
+    return weighted / total;
+}
+
+const unsigned kDotted8 = 16537;  // 12 sixteenths at 120 BPM
+
+void test_timing() {
+    Run run(0.0, 0.0);
+    run.play(20000, [](unsigned n, int c) { return n == 0 && c == 0 ? 0.5 : 0.0; });
+    unsigned first = 0;
+    for (unsigned i = 0; i < run.l.size() && !first; ++i)
+        if (std::fabs(run.l[i]) > 0.1) first = i;
+    std::printf("  timing: first repeat at %u (expect %u)\n", first, kDotted8);
+    check(first + 16 >= kDotted8 && first <= kDotted8 + 16, "1 timing");
+}
+
+void test_stale() {
+    for (unsigned i = 0; i < kWords; ++i) memory[i] = 0x40004000;
+    Run run(0.6, 0.35);
+    bool zero = true;
+    run.play(16000, silence);
+    for (unsigned i = 0; i < run.l.size(); ++i) zero = zero && run.l[i] == 0 && run.r[i] == 0;
+    check(zero, "2 stale reads: output before the first repeat");
+}
+
+void test_runaway() {
+    Run run(1.05, 1.0);
+    run.play(44100 * 31, [](unsigned n, int) { return n < 44100 ? noise() : 0.0; });
+    double most = 0;
+    unsigned longest_flat = 0, flat = 0;
+    for (unsigned i = 1; i < run.l.size(); ++i) {
+        most = std::fmax(most, std::fmax(std::fabs(run.l[i]), std::fabs(run.r[i])));
+        flat = run.l[i] == run.l[i - 1] && std::fabs(run.l[i]) > 0.5 ? flat + 1 : 0;
+        if (flat > longest_flat) longest_flat = flat;
+    }
+    std::printf("  runaway: peak %.3f FS, tail rms %.3f, longest stuck run %u\n", most,
+                rms(run.l, run.l.size() - 44100, 44100), longest_flat);
+    check(most <= 0.98, "3 runaway exceeds 0.98 FS");
+    check(longest_flat < 8, "3 runaway sticks at a high value");
+}
+
+void test_decay() {
+    Run run(0.6, 0.35);
+    run.play(kDotted8 * 5, [](unsigned n, int c) { return n < 256 && c == 0 ? noise() : 0.0; });
+    const unsigned w = 4096;
+    double level[4], bright[4];
+    for (unsigned k = 1; k <= 3; ++k) {
+        level[k] = rms(run.l, kDotted8 * k - 256, w);
+        bright[k] = centroid(run.l, kDotted8 * k - 256, w);
+    }
+    std::printf("  decay: rms %.4f %.4f %.4f, centroid %.0f %.0f %.0f Hz\n", level[1], level[2], level[3],
+                bright[1], bright[2], bright[3]);
+    check(level[2] < level[1] && level[3] < level[2], "4 decay: a repeat is not quieter");
+    check(bright[2] < bright[1] && bright[3] < bright[2], "4 decay: a repeat is not darker");
+}
+
+void test_outside() {
+    Run run(0.6, 0.35);
+    run.play(4096, [](unsigned, int) { return 0.5; }, opxy::Buffer{nullptr, 0});
+    bool zero = true;
+    for (unsigned i = 0; i < run.l.size(); ++i) zero = zero && run.l[i] == 0 && run.r[i] == 0;
+    check(zero, "5 outside a send");
+}
+
+void test_time_change() {
+    Run run(0.6, 1.0);
+    const auto sine = [](unsigned n, int) { return n < 44100 ? 0.5 * std::sin(2 * pi * 220 * n / fs) : 0.0; };
+    run.play(44100 + kDotted8, sine);
+    run.p[0] = division(6);  // 1/8 dotted → 1/4 mid-tail
+    run.play(44100 * 3, sine);
+    double step = 0;
+    for (unsigned i = 1; i < run.l.size(); ++i)
+        step = std::fmax(step, std::fmax(std::fabs(run.l[i] - run.l[i - 1]), std::fabs(run.r[i] - run.r[i - 1])));
+    std::printf("  time change: largest step %.4f FS\n", step);
+    check(step <= 0.25, "6 time change clicks");
+}
+
+// Third repeat's crest factor (peak / rms): the smear spreads a click into a wash.
+double crest(double fb) {
+    Run run(fb, 1.0);
+    run.play(kDotted8 * 4, [](unsigned n, int c) { return n == 0 && c == 0 ? 0.9 : 0.0; });
+    const unsigned from = kDotted8 * 3 - 64, n = 4096;
+    double peak = 0;
+    for (unsigned i = from; i < from + n; ++i) peak = std::fmax(peak, std::fabs(run.l[i]));
+    return peak / rms(run.l, from, n);
+}
+
+void test_smear() {
+    const double loose = crest(0.2), smeared = crest(0.9);
+    std::printf("  smear: third-repeat crest %.1f at feedback 0.2, %.1f at 0.9\n", loose, smeared);
+    check(smeared < loose, "8 smear does not diffuse");
+}
+
+void test_warble() {
+    Run run(0.0, 1.0);
+    opxy::i32 lowest = 0x7fffffff, highest = 0;
+    unsigned targets = 0;
+    opxy::i32 last_target = 0;
+    for (unsigned block = 0; block < 44100 * 20 / 64; ++block) {
+        run.play(64, silence);
+        lowest = run.state.wob < lowest ? run.state.wob : lowest;
+        highest = run.state.wob > highest ? run.state.wob : highest;
+        if (run.state.wob_target != last_target) { ++targets; last_target = run.state.wob_target; }
+    }
+    const double most = 3387 + 30482;  // Q8 frames at tone 1
+    std::printf("  warble: %u targets in 20 s, offset %.1f..%.1f frames (bound %.1f)\n", targets,
+                lowest / 256.0, highest / 256.0, most / 256);
+    check(lowest >= 0 && highest <= most, "9 warble leaves its depth");
+    check(targets >= 20, "9 warble does not retrigger");
+    check(highest - lowest > 256 * 10, "9 warble does not move");
+}
+
+// Second repeat's level: drive past feedback 0.6 is matched by makeup gain.
+double second_repeat(double fb) {
+    noise_seed = 1;
+    Run run(fb, 0.5);
+    run.play(kDotted8 * 3, [](unsigned n, int) { return n < 8192 ? noise() : 0.0; });
+    return rms(run.l, kDotted8 * 2, 8192) / fb;
+}
+
+void test_drive_loudness() {
+    const double moderate = second_repeat(0.9), pushed = second_repeat(1.05);
+    const double db = 20 * std::log10(pushed / moderate);
+    std::printf("  drive: second repeat per unit feedback %.4f at 0.9, %.4f at 1.05 (%.1f dB)\n", moderate,
+                pushed, db);
+    check(std::fabs(db) <= 3, "10 drive loudness jumps");
+}
+
+// Below 100% feedback every tail dies away: drive must not add loop gain.
+void test_stable() {
+    const double amounts[3] = {0.9, 0.95, 1.0};
+    for (unsigned k = 0; k < 3; ++k) {
+        noise_seed = 3;
+        Run run(amounts[k], 1.0);
+        run.play(44100 * 30, [](unsigned n, int) { return n < 22050 ? noise() : 0.0; });
+        const double early = rms(run.l, 44100, 44100), late = rms(run.l, 44100 * 29, 44100);
+        std::printf("  stable: feedback %.2f tail %.1f dB after 28 s\n", amounts[k], 20 * std::log10(late / early + 1e-12));
+        check(late < early * 0.1, "11 a tail below 100% feedback does not decay");
+    }
+}
+}
+
+int main() {
+    test_timing();
+    test_stale();
+    test_runaway();
+    test_decay();
+    test_outside();
+    test_time_change();
+    test_smear();
+    test_warble();
+    test_drive_loudness();
+    test_stable();
+    if (!failures) std::puts("PASS diffusion sound tests");
+    return failures ? 1 : 0;
 }
