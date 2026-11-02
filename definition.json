@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "diffusion",
+  "name": "Diffusion",
+  "parameters": [
+    {
+      "id": "time",
+      "label": "Time",
+      "default": 0.6875,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "display": "division"
+    },
+    {
+      "id": "feedback",
+      "label": "Feedback",
+      "default": 0.6,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1.05
+      },
+      "display": "percent"
+    },
+    {
+      "id": "tone",
+      "label": "Tone",
+      "default": 0.35,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "display": "percent"
+    },
+    {
+      "id": "dry",
+      "label": "Dry",
+      "default": 1,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "display": "percent"
+    }
+  ],
+  "presets": {},
+  "resources": {
+    "bufferBytes": 524288,
+    "transport": 1
+  }
+}

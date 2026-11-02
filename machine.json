@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "sdk": "1.8",
+  "kind": "effect",
+  "description": "Dub echo: tempo-synced repeats that darken, wobble and saturate as they fade; push feedback past 100% for runaway throws.",
+  "dryParameter": "dry"
+}
