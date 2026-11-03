@@ -122,16 +122,18 @@ u32 next(u32 seed) { return seed * 1103515245u + 12345u; }  // Warble.h's genera
 // that span once (one written check and one shift word per frame), then interpolate branch-free.
 // Same arithmetic as tap(), so the same samples.
 const u32 kSpan = 128;
-struct Taps { i32 offset, move; bool smear; };
+struct Taps { i32 offset, move; };
+template <bool smear>
 inline i32 at_sample(const Taps& t, unsigned i) {
-    const i32 o = t.offset + ((t.move * static_cast<i32>(i + 1)) >> 6) - (t.smear ? kSmearDelay : 0);
-    return t.smear && o < kLoopShortest ? kLoopShortest : o;
+    const i32 o = t.offset + ((t.move * static_cast<i32>(i + 1)) >> 6);
+    if (!smear) return o;
+    return o - kSmearDelay < kLoopShortest ? kLoopShortest : o - kSmearDelay;
 }
 // Fills out[64] with one channel's taps, scaled by >> post. False (nothing written) if the span is
 // too long for the scratch, so the caller can fall back to per-sample taps.
-template <bool left>
+template <bool left, bool smear>
 bool taps(i32* out, i32 post, i32* dec, const Taps& t, const i32* line, const i32* shifts, u32 frames, u32 write, u32 written) {
-    const i32 w0 = at_sample(t, 0) >> 8, w1 = at_sample(t, opxy::block_frames - 1) >> 8;
+    const i32 w0 = at_sample<smear>(t, 0) >> 8, w1 = at_sample<smear>(t, opxy::block_frames - 1) >> 8;
     const i32 most = w0 > w1 ? w0 : w1, least = w0 < w1 ? w0 : w1;
     const i32 lo = -most - 1, hi = static_cast<i32>(opxy::block_frames) - 1 - least;  // relative to write
     if (hi - lo + 1 > static_cast<i32>(kSpan)) return false;
@@ -143,7 +145,7 @@ bool taps(i32* out, i32 post, i32* dec, const Taps& t, const i32* line, const i3
         q = q + 1 == frames ? 0 : q + 1;
     }
     for (unsigned i = 0; i < opxy::block_frames; ++i) {
-        const i32 o = at_sample(t, i);
+        const i32 o = at_sample<smear>(t, i);
         const i32 k = static_cast<i32>(i) - (o >> 8) - lo;
         const i32 a = dec[k], b = dec[k - 1];
         out[i] = (((a >> 1) + multiply((b >> 1) - (a >> 1), (o & 255) << 23)) * 2) >> post;
@@ -279,13 +281,13 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
 
     // Pass 2: the repeats, which are also the output. Reads stay ≥ 64 frames back, before this block.
     const u32 write = state.write, written = state.written;
-    const Taps out_l = {state.offset_l, end_l - state.offset_l, false}, out_r = {state.offset_r, end_r - state.offset_r, false};
-    if (!taps<true>(left, 0, dec, out_l, line, shifts, frames, write, written) ||
-        !taps<false>(right, 0, dec, out_r, line, shifts, frames, write, written)) {
+    const Taps out_l = {state.offset_l, end_l - state.offset_l}, out_r = {state.offset_r, end_r - state.offset_r};
+    if (!taps<true, false>(left, 0, dec, out_l, line, shifts, frames, write, written) ||
+        !taps<false, false>(right, 0, dec, out_r, line, shifts, frames, write, written)) {
         u32 now = write;
         for (unsigned i = 0; i < opxy::block_frames; ++i) {
-            left[i] = tap<true>(line, shifts, frames, now, written + i, at_sample(out_l, i));
-            right[i] = tap<false>(line, shifts, frames, now, written + i, at_sample(out_r, i));
+            left[i] = tap<true>(line, shifts, frames, now, written + i, at_sample<false>(out_l, i));
+            right[i] = tap<false>(line, shifts, frames, now, written + i, at_sample<false>(out_r, i));
             now = now + 1 == frames ? 0 : now + 1;
         }
     }
@@ -299,13 +301,13 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     const i32 compensation_q30 = (1 << 30) + (multiply(kHighRatio + multiply(fb, kHighRatioFeedback), low_inverse) >> 1);
     const i32 level_plain = multiply(multiply(makeup, fb_q30), compensation_q30);  // Q29, at most 1.58
     if (kap) {
-        const Taps sl = {out_l.offset, out_l.move, true}, sr = {out_r.offset, out_r.move, true};
-        if (!taps<true>(loop_l, 1, dec, sl, line, shifts, frames, write, written) ||
-            !taps<false>(loop_r, 1, dec, sr, line, shifts, frames, write, written)) {
+        const Taps& sl = out_l; const Taps& sr = out_r;
+        if (!taps<true, true>(loop_l, 1, dec, sl, line, shifts, frames, write, written) ||
+            !taps<false, true>(loop_r, 1, dec, sr, line, shifts, frames, write, written)) {
             u32 now = write;
             for (unsigned i = 0; i < opxy::block_frames; ++i) {
-                loop_l[i] = tap<true>(line, shifts, frames, now, written + i, at_sample(sl, i)) >> 1;
-                loop_r[i] = tap<false>(line, shifts, frames, now, written + i, at_sample(sr, i)) >> 1;
+                loop_l[i] = tap<true>(line, shifts, frames, now, written + i, at_sample<true>(sl, i)) >> 1;
+                loop_r[i] = tap<false>(line, shifts, frames, now, written + i, at_sample<true>(sr, i)) >> 1;
                 now = now + 1 == frames ? 0 : now + 1;
             }
         }
@@ -379,25 +381,29 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     const u32 erode_step_q24 = (erode_cells << 24) / (period ? period : 1);
     const i32 level = multiply(level_plain, renorm_q30) * 2;  // Q29, at most ~2.1
 
-    // Limiter, gain ramp and drive, then level: the loop's two channels share one peak.
-    i32 peak = state.peak, gain = state.gain;
+    // Limiter: the loop's two channels share one peak (a serial chain, so its own short pass).
+    i32 peak = state.peak;
     for (unsigned i = 0; i < opxy::block_frames; ++i) {
-        const i32 yl = loop_l[i], yr = loop_r[i];
-        const i32 m = magnitude(yl) > magnitude(yr) ? magnitude(yl) : magnitude(yr);
+        const i32 ml = magnitude(loop_l[i]), mr = magnitude(loop_r[i]);
+        const i32 m = ml > mr ? ml : mr;
         peak += multiply(m - peak, m > peak ? kAttack : kRelease);
-        gain += gain_step;
-        // Half scale × gain × drive/8 → ±1 at 2^27, then back to Q31 for the soft clip.
-        const i32 dl = clamp(multiply(multiply(yl, gain), drive_q28), (1 << 27) - 1) * 16;
-        const i32 dr = clamp(multiply(multiply(yr, gain), drive_q28), (1 << 27) - 1) * 16;
-        loop_l[i] = multiply(sat(dl), level);
-        loop_r[i] = multiply(sat(dr), level);
     }
     state.peak = peak;
-    state.gain = aim;
 
-    // Erosion: this stretch of the period keeps 1 − erosion·(1 − u) of the loop.
+    // Gain ramp (closed form: no carried state), drive, soft clip and level; with erosion off its
+    // constant keep folds in here. Half scale × gain × drive/8 → ±1 at 2^27, then Q31 for the clip.
+    const i32 gain0 = state.gain;
+    state.gain = aim;
     u32 erode_pos = state.erode_pos;
     if (erosion_q15) {
+        for (unsigned i = 0; i < opxy::block_frames; ++i) {
+            const i32 gain = gain0 + gain_step * static_cast<i32>(i + 1);
+            const i32 dl = clamp(multiply(multiply(loop_l[i], gain), drive_q28), (1 << 27) - 1) * 16;
+            const i32 dr = clamp(multiply(multiply(loop_r[i], gain), drive_q28), (1 << 27) - 1) * 16;
+            loop_l[i] = multiply(sat(dl), level);
+            loop_r[i] = multiply(sat(dr), level);
+        }
+        // Erosion: this stretch of the period keeps 1 − erosion·(1 − u) of the loop.
         for (unsigned i = 0; i < opxy::block_frames; ++i) {
             erode_pos = (erode_pos + erode_step_q24) & ((erode_cells << 24) - 1);
             const u32 cell = erode_pos >> 24;
@@ -410,8 +416,11 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     } else {
         erode_pos = (erode_pos + erode_step_q24 * opxy::block_frames) & ((erode_cells << 24) - 1);
         for (unsigned i = 0; i < opxy::block_frames; ++i) {
-            loop_l[i] = multiply(loop_l[i], 32767 * 65536);
-            loop_r[i] = multiply(loop_r[i], 32767 * 65536);
+            const i32 gain = gain0 + gain_step * static_cast<i32>(i + 1);
+            const i32 dl = clamp(multiply(multiply(loop_l[i], gain), drive_q28), (1 << 27) - 1) * 16;
+            const i32 dr = clamp(multiply(multiply(loop_r[i], gain), drive_q28), (1 << 27) - 1) * 16;
+            loop_l[i] = multiply(multiply(sat(dl), level), 32767 * 65536);
+            loop_r[i] = multiply(multiply(sat(dr), level), 32767 * 65536);
         }
     }
     state.erode_pos = erode_pos;
