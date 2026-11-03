@@ -49,6 +49,9 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
   Clamp to `buffer frames − 128`.
 - Changing time: slew the read offset toward the new value by ≤ 16 frames per block (tape-style pitch
   glide, the dub "time throw"), never jump.
+- Tempo hysteresis: the target only moves when the new value differs by more than 1/128 (a new
+  division or a real tempo change). Otherwise ±0.1 BPM of clock wobble chased the offset by ±14 frames
+  a block, about 170 cents of pitch jitter (test 12).
 - Right channel reads at `frames × 4/3` (clamped): a dub-style offset instead of hard ping-pong.
 
 ## 5. Feedback loop (per sample, per channel)
@@ -83,9 +86,13 @@ The loop runs at half scale. Four pieces follow Chase Bliss's CHOMPI firmware
 - `sat(x)`: `x − x³/3` on a ±1 normalised Q31 value, applied after clamping to ±1. With the
   limiter, this keeps 105 % feedback bounded: it sustains and slowly builds at about 0.05–0.07 RMS.
 - **Warble** (`Warble.h`), in place of steady sine wow: each block, with a chance of
-  `(0.1 + 30 × tone)` per second, pick a random target in `0..(0.3 + 2.7 × tone)` ms and a random
-  glide of up to 1e-4 per sample, then one-pole toward it. Shared by both channels, as in Chompi.
-- Read offsets are ramped linearly across each block (time slew and warble), so nothing steps.
+  `(0.1 + 2 × tone)` per second, pick a random target in `0..(0.3 + 2.7 × tone)` ms and a random
+  glide of up to 1e-4 per sample, then one-pole toward it, then a second fixed one-pole (2 Hz) so the
+  pitch never steps. Chompi's own `30 × tone` rate is its full-warble setting and sounded as jitter.
+  Shared by both channels, as in Chompi.
+- Read offsets move by each block's exact total, spread over its 64 samples
+  (`start + move × (i + 1) / 64`). A per-sample step rounded to whole Q8 units made slow warble
+  move in bursts of a 1/256-frame slope (about 7 cents).
 - All coefficients from tables or computed once per block (two divides per block); no float, no
   64-bit, no per-sample divide.
 
@@ -102,7 +109,8 @@ controls and offsets. It also runs on an engine reset, so keep it short.
 
 Tests 8–10 cover the CHOMPI additions: smear lowers the third repeat's crest factor at high
 feedback; warble retriggers and stays inside its depth; drive at 1.05 keeps the second repeat within
-3 dB (per unit feedback) of 0.9. Test 11: tails die away below 100% (0.9, 0.95) and fade at 1.0.
+3 dB (per unit feedback) of 0.9. Test 11: tails die away below 100% (0.9, 0.95) and fade at 1.0. Test 12: a 440 Hz repeat holds
+within 5 cents with under 1 cent between periods, and ±0.1 BPM tempo wobble moves it under 1 cent.
 
 ### Spec tests (`tests/`, run by `python open-xy/sdk.py test --machine diffusion`)
 

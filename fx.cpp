@@ -41,8 +41,10 @@ const i32 kLowInverse[17] = {2147483647, 1781065395, 1477167914, 1225123486, 101
                              227473005, 188660015, 156469562, 129771662, 107629139};
 const i32 kHighRatio = 286331153, kHighRatioFeedback = 787410671;
 
-// Warble.h: retrigger (0.1 + 30·tone) times a second, per block; glide up to 1e-4 a sample.
-const i32 kWarbleChance = 311653, kWarbleChanceTone = 93495887;
+// Warble.h: retrigger (0.1 + 2·tone) times a second, per block; glide up to 1e-4 a sample.
+// Chompi's 30·tone is its rate at full warble; here it stepped the pitch ~5 cents per period.
+const i32 kWarbleChance = 311653, kWarbleChanceTone = 6233059;
+const i32 kWarbleSmooth = 38808516;  // second one-pole, 2 Hz per block: keeps the pitch (offset slope) continuous
 const i32 kWarbleDepth = 3387, kWarbleDepthTone = 30482;  // (0.3 + 2.7·tone) ms, Q8 frames
 const i32 kWarbleGlide = 13743895;
 
@@ -127,8 +129,11 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     const i32 longest = static_cast<i32>(((frames - 2) * 3 / 4 - kWarbleRoom) << 8);
     i32 target = static_cast<i32>((sixteenths * kSixteenthAtOneTenthBpm / bpm) << 8);
     target = target < kShortest ? kShortest : target > longest ? longest : target;
-    if (!state.primed) state.time = target;
-    state.time += clamp(target - state.time, 16 << 8);
+    // Hysteresis: tempo that wobbles by a tenth of a BPM must not reach the read offset;
+    // a new division or a real tempo change (over 1/128) does.
+    if (!state.primed || magnitude(target - state.target) > (state.target >> 7)) state.target = target;
+    if (!state.primed) state.time = state.target;
+    state.time += clamp(state.target - state.time, 16 << 8);
 
     // Warble: now and then a new random depth and a random glide toward it.
     state.seed = next(state.seed);
@@ -139,10 +144,13 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
         state.wob_coef = multiply(static_cast<i32>(state.seed >> 1), kWarbleGlide);
     }
     state.wob += multiply(state.wob_target - state.wob, state.wob_coef);
+    state.wob_smooth += multiply(state.wob - state.wob_smooth, kWarbleSmooth);
 
-    const i32 end_l = state.time + state.wob, end_r = end_l + multiply(end_l, kThird);
+    const i32 end_l = state.time + state.wob_smooth, end_r = end_l + multiply(end_l, kThird);
     if (!state.primed) { state.offset_l = end_l; state.offset_r = end_r; }
-    const i32 step_l = (end_l - state.offset_l) >> 6, step_r = (end_r - state.offset_r) >> 6;
+    // Each block's whole move, spread exactly over its 64 samples (pass 2): a per-sample step in
+    // whole Q8 units rounded slow warble to bursts of a 1/256-frame slope, ~7 cents of jitter.
+    const i32 move_l = end_l - state.offset_l, move_r = end_r - state.offset_r;
     state.primed = 1;
 
     // Loop coefficients, per block.
@@ -171,17 +179,16 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
 
     // Pass 2: the repeats, which are also the output.
     now = state.write;
-    i32 offset_l = state.offset_l, offset_r = state.offset_r;
+    const i32 offset_l = state.offset_l, offset_r = state.offset_r;
     for (unsigned i = 0; i < opxy::block_frames; ++i) {
         const u32 limit = state.written + i;
-        offset_l += step_l;
-        offset_r += step_r;
-        left[i] = tap<true>(line, frames, now, limit, offset_l);
-        right[i] = tap<false>(line, frames, now, limit, offset_r);
+        const i32 at = static_cast<i32>(i + 1);
+        left[i] = tap<true>(line, frames, now, limit, offset_l + ((move_l * at) >> 6));
+        right[i] = tap<false>(line, frames, now, limit, offset_r + ((move_r * at) >> 6));
         now = now + 1 == frames ? 0 : now + 1;
     }
-    state.offset_l = offset_l;
-    state.offset_r = offset_r;
+    state.offset_l = end_l;
+    state.offset_r = end_r;
 
     // Pass 3: the loop at half scale, HP → LP → smear → limiter → drive, back into the line.
     // Locals, not state fields, so the per-sample work stays in registers.

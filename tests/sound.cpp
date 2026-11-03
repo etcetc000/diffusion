@@ -218,6 +218,44 @@ void test_stable() {
 }
 }
 
+// The first repeat's pitch from interpolated upward zero crossings, as cents from 440 Hz.
+struct Pitch { double worst, step; };
+Pitch pitch_trace(const std::vector<double>& x, unsigned from, unsigned n) {
+    std::vector<double> crossings;
+    for (unsigned i = from + 1; i < from + n; ++i)
+        if (x[i - 1] < 0 && x[i] >= 0) crossings.push_back(i - 1 + x[i - 1] / (x[i - 1] - x[i]));
+    Pitch p = {0, 0};
+    double previous = 0;
+    for (size_t k = 1; k < crossings.size(); ++k) {
+        const double cents = 1200 * std::log2(fs / (crossings[k] - crossings[k - 1]) / 440);
+        p.worst = std::fmax(p.worst, std::fabs(cents));
+        if (k > 1) p.step = std::fmax(p.step, std::fabs(cents - previous));
+        previous = cents;
+    }
+    return p;
+}
+
+// A steady tone's repeat holds its pitch: warble moves it gently, tempo wobble not at all.
+void test_jitter() {
+    const auto sine = [](unsigned n, int) { return 0.5 * std::sin(2 * pi * 440 * n / fs); };
+    Run steady(0.0, 0.35);
+    steady.play(kDotted8 + 44100 * 3, sine);
+    const Pitch a = pitch_trace(steady.l, kDotted8 + 4410, 44100 * 2);
+    std::printf("  jitter: warble at tone 0.35 within %.2f cents, largest period-to-period step %.3f cents\n", a.worst, a.step);
+    check(a.worst <= 5, "12 jitter: warble deeper than 5 cents");
+    check(a.step <= 1, "12 jitter: pitch steps more than 1 cent between periods");
+
+    Run wobble(0.0, 0.0);
+    unsigned block = 0;
+    wobble.play(kDotted8 + 44100 * 3, [&](unsigned n, int c) {
+        if (n % 64 == 0 && c == 0) wobble.transport.bpm_x10 = (block++ & 1) ? 1199 : 1201;
+        return sine(n, c);
+    });
+    const Pitch b = pitch_trace(wobble.l, kDotted8 + 4410, 44100 * 2);
+    std::printf("  jitter: tempo wobbling ±0.1 BPM, within %.2f cents\n", b.worst);
+    check(b.worst <= 1, "12 jitter: tempo wobble reaches the pitch");
+}
+
 int main() {
     test_timing();
     test_stale();
@@ -229,6 +267,7 @@ int main() {
     test_warble();
     test_drive_loudness();
     test_stable();
+    test_jitter();
     if (!failures) std::puts("PASS diffusion sound tests");
     return failures ? 1 : 0;
 }
