@@ -154,6 +154,12 @@ Designed with operator-design (`Code/operator-design/screens/diffusion/`): subje
 the mirror of Reaction's screen (the owner's brief: the two screens mirror each other), and frames
 pass 02 picked v2, full-bleed.
 
+**Revision 2026-11-03 (operator-design passes 03–04):** the filled white halftone read as the stock punch-in
+fx, so each dot is now a line-engraving stroke (pass 04 h5): a filled 14 × 1.2 px path at 45° ('\\', leaning opposite to Reaction),
+scaled 0.3 + 1.65c (up to the 27 px diagonal pitch, so dense colony joins into unbroken lines), greys 6–10
+(`level_scale` / `level_shade`). Field, grid, node count and redraw budget are unchanged; "dot" below means
+one stroke.
+
 - **The halftone:** Reaction's 36 × 13 grid, 16 dot sizes and stock greys, under the stock
   four-control header, and inverted. A lit carpet of dots in which a Gray-Scott mould eats dark
   channels. Panel from `tools/make_panel.py`; 14 rows overran the 64 KiB artwork cap.

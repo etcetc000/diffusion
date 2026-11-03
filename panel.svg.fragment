@@ -1,230 +1,230 @@
 <g id="diffusion_panel">
-<!-- halftone dots (radius 4.5, scaled by display.cpp); the stock header stays above y 20 -->
-  <circle id="diffusion_node_0" transform="matrix(1 0 0 1 9.6 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_1" transform="matrix(1 0 0 1 28.8 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_2" transform="matrix(1 0 0 1 48.0 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_3" transform="matrix(1 0 0 1 67.2 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_4" transform="matrix(1 0 0 1 86.4 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_5" transform="matrix(1 0 0 1 105.6 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_6" transform="matrix(1 0 0 1 124.8 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_7" transform="matrix(1 0 0 1 144.0 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_8" transform="matrix(1 0 0 1 163.2 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_9" transform="matrix(1 0 0 1 182.4 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_10" transform="matrix(1 0 0 1 201.6 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_11" transform="matrix(1 0 0 1 220.8 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_12" transform="matrix(1 0 0 1 240.0 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_13" transform="matrix(1 0 0 1 259.2 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_14" transform="matrix(1 0 0 1 278.4 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_15" transform="matrix(1 0 0 1 297.6 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_16" transform="matrix(1 0 0 1 316.8 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_17" transform="matrix(1 0 0 1 336.0 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_18" transform="matrix(1 0 0 1 355.2 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_19" transform="matrix(1 0 0 1 374.4 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_20" transform="matrix(1 0 0 1 393.6 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_21" transform="matrix(1 0 0 1 412.8 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_22" transform="matrix(1 0 0 1 432.0 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_23" transform="matrix(1 0 0 1 451.2 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_24" transform="matrix(1 0 0 1 470.4 40.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_25" transform="matrix(1 0 0 1 9.6 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_26" transform="matrix(1 0 0 1 28.8 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_27" transform="matrix(1 0 0 1 48.0 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_28" transform="matrix(1 0 0 1 67.2 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_29" transform="matrix(1 0 0 1 86.4 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_30" transform="matrix(1 0 0 1 105.6 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_31" transform="matrix(1 0 0 1 124.8 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_32" transform="matrix(1 0 0 1 144.0 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_33" transform="matrix(1 0 0 1 163.2 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_34" transform="matrix(1 0 0 1 182.4 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_35" transform="matrix(1 0 0 1 201.6 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_36" transform="matrix(1 0 0 1 220.8 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_37" transform="matrix(1 0 0 1 240.0 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_38" transform="matrix(1 0 0 1 259.2 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_39" transform="matrix(1 0 0 1 278.4 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_40" transform="matrix(1 0 0 1 297.6 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_41" transform="matrix(1 0 0 1 316.8 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_42" transform="matrix(1 0 0 1 336.0 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_43" transform="matrix(1 0 0 1 355.2 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_44" transform="matrix(1 0 0 1 374.4 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_45" transform="matrix(1 0 0 1 393.6 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_46" transform="matrix(1 0 0 1 412.8 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_47" transform="matrix(1 0 0 1 432.0 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_48" transform="matrix(1 0 0 1 451.2 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_49" transform="matrix(1 0 0 1 470.4 59.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_50" transform="matrix(1 0 0 1 9.6 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_51" transform="matrix(1 0 0 1 28.8 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_52" transform="matrix(1 0 0 1 48.0 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_53" transform="matrix(1 0 0 1 67.2 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_54" transform="matrix(1 0 0 1 86.4 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_55" transform="matrix(1 0 0 1 105.6 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_56" transform="matrix(1 0 0 1 124.8 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_57" transform="matrix(1 0 0 1 144.0 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_58" transform="matrix(1 0 0 1 163.2 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_59" transform="matrix(1 0 0 1 182.4 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_60" transform="matrix(1 0 0 1 201.6 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_61" transform="matrix(1 0 0 1 220.8 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_62" transform="matrix(1 0 0 1 240.0 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_63" transform="matrix(1 0 0 1 259.2 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_64" transform="matrix(1 0 0 1 278.4 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_65" transform="matrix(1 0 0 1 297.6 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_66" transform="matrix(1 0 0 1 316.8 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_67" transform="matrix(1 0 0 1 336.0 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_68" transform="matrix(1 0 0 1 355.2 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_69" transform="matrix(1 0 0 1 374.4 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_70" transform="matrix(1 0 0 1 393.6 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_71" transform="matrix(1 0 0 1 412.8 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_72" transform="matrix(1 0 0 1 432.0 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_73" transform="matrix(1 0 0 1 451.2 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_74" transform="matrix(1 0 0 1 470.4 78.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_75" transform="matrix(1 0 0 1 9.6 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_76" transform="matrix(1 0 0 1 28.8 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_77" transform="matrix(1 0 0 1 48.0 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_78" transform="matrix(1 0 0 1 67.2 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_79" transform="matrix(1 0 0 1 86.4 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_80" transform="matrix(1 0 0 1 105.6 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_81" transform="matrix(1 0 0 1 124.8 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_82" transform="matrix(1 0 0 1 144.0 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_83" transform="matrix(1 0 0 1 163.2 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_84" transform="matrix(1 0 0 1 182.4 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_85" transform="matrix(1 0 0 1 201.6 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_86" transform="matrix(1 0 0 1 220.8 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_87" transform="matrix(1 0 0 1 240.0 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_88" transform="matrix(1 0 0 1 259.2 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_89" transform="matrix(1 0 0 1 278.4 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_90" transform="matrix(1 0 0 1 297.6 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_91" transform="matrix(1 0 0 1 316.8 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_92" transform="matrix(1 0 0 1 336.0 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_93" transform="matrix(1 0 0 1 355.2 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_94" transform="matrix(1 0 0 1 374.4 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_95" transform="matrix(1 0 0 1 393.6 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_96" transform="matrix(1 0 0 1 412.8 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_97" transform="matrix(1 0 0 1 432.0 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_98" transform="matrix(1 0 0 1 451.2 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_99" transform="matrix(1 0 0 1 470.4 97.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_100" transform="matrix(1 0 0 1 9.6 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_101" transform="matrix(1 0 0 1 28.8 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_102" transform="matrix(1 0 0 1 48.0 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_103" transform="matrix(1 0 0 1 67.2 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_104" transform="matrix(1 0 0 1 86.4 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_105" transform="matrix(1 0 0 1 105.6 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_106" transform="matrix(1 0 0 1 124.8 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_107" transform="matrix(1 0 0 1 144.0 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_108" transform="matrix(1 0 0 1 163.2 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_109" transform="matrix(1 0 0 1 182.4 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_110" transform="matrix(1 0 0 1 201.6 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_111" transform="matrix(1 0 0 1 220.8 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_112" transform="matrix(1 0 0 1 240.0 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_113" transform="matrix(1 0 0 1 259.2 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_114" transform="matrix(1 0 0 1 278.4 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_115" transform="matrix(1 0 0 1 297.6 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_116" transform="matrix(1 0 0 1 316.8 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_117" transform="matrix(1 0 0 1 336.0 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_118" transform="matrix(1 0 0 1 355.2 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_119" transform="matrix(1 0 0 1 374.4 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_120" transform="matrix(1 0 0 1 393.6 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_121" transform="matrix(1 0 0 1 412.8 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_122" transform="matrix(1 0 0 1 432.0 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_123" transform="matrix(1 0 0 1 451.2 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_124" transform="matrix(1 0 0 1 470.4 117.0)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_125" transform="matrix(1 0 0 1 9.6 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_126" transform="matrix(1 0 0 1 28.8 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_127" transform="matrix(1 0 0 1 48.0 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_128" transform="matrix(1 0 0 1 67.2 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_129" transform="matrix(1 0 0 1 86.4 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_130" transform="matrix(1 0 0 1 105.6 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_131" transform="matrix(1 0 0 1 124.8 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_132" transform="matrix(1 0 0 1 144.0 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_133" transform="matrix(1 0 0 1 163.2 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_134" transform="matrix(1 0 0 1 182.4 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_135" transform="matrix(1 0 0 1 201.6 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_136" transform="matrix(1 0 0 1 220.8 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_137" transform="matrix(1 0 0 1 240.0 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_138" transform="matrix(1 0 0 1 259.2 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_139" transform="matrix(1 0 0 1 278.4 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_140" transform="matrix(1 0 0 1 297.6 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_141" transform="matrix(1 0 0 1 316.8 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_142" transform="matrix(1 0 0 1 336.0 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_143" transform="matrix(1 0 0 1 355.2 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_144" transform="matrix(1 0 0 1 374.4 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_145" transform="matrix(1 0 0 1 393.6 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_146" transform="matrix(1 0 0 1 412.8 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_147" transform="matrix(1 0 0 1 432.0 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_148" transform="matrix(1 0 0 1 451.2 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_149" transform="matrix(1 0 0 1 470.4 136.2)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_150" transform="matrix(1 0 0 1 9.6 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_151" transform="matrix(1 0 0 1 28.8 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_152" transform="matrix(1 0 0 1 48.0 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_153" transform="matrix(1 0 0 1 67.2 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_154" transform="matrix(1 0 0 1 86.4 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_155" transform="matrix(1 0 0 1 105.6 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_156" transform="matrix(1 0 0 1 124.8 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_157" transform="matrix(1 0 0 1 144.0 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_158" transform="matrix(1 0 0 1 163.2 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_159" transform="matrix(1 0 0 1 182.4 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_160" transform="matrix(1 0 0 1 201.6 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_161" transform="matrix(1 0 0 1 220.8 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_162" transform="matrix(1 0 0 1 240.0 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_163" transform="matrix(1 0 0 1 259.2 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_164" transform="matrix(1 0 0 1 278.4 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_165" transform="matrix(1 0 0 1 297.6 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_166" transform="matrix(1 0 0 1 316.8 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_167" transform="matrix(1 0 0 1 336.0 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_168" transform="matrix(1 0 0 1 355.2 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_169" transform="matrix(1 0 0 1 374.4 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_170" transform="matrix(1 0 0 1 393.6 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_171" transform="matrix(1 0 0 1 412.8 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_172" transform="matrix(1 0 0 1 432.0 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_173" transform="matrix(1 0 0 1 451.2 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_174" transform="matrix(1 0 0 1 470.4 155.4)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_175" transform="matrix(1 0 0 1 9.6 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_176" transform="matrix(1 0 0 1 28.8 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_177" transform="matrix(1 0 0 1 48.0 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_178" transform="matrix(1 0 0 1 67.2 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_179" transform="matrix(1 0 0 1 86.4 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_180" transform="matrix(1 0 0 1 105.6 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_181" transform="matrix(1 0 0 1 124.8 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_182" transform="matrix(1 0 0 1 144.0 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_183" transform="matrix(1 0 0 1 163.2 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_184" transform="matrix(1 0 0 1 182.4 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_185" transform="matrix(1 0 0 1 201.6 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_186" transform="matrix(1 0 0 1 220.8 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_187" transform="matrix(1 0 0 1 240.0 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_188" transform="matrix(1 0 0 1 259.2 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_189" transform="matrix(1 0 0 1 278.4 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_190" transform="matrix(1 0 0 1 297.6 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_191" transform="matrix(1 0 0 1 316.8 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_192" transform="matrix(1 0 0 1 336.0 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_193" transform="matrix(1 0 0 1 355.2 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_194" transform="matrix(1 0 0 1 374.4 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_195" transform="matrix(1 0 0 1 393.6 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_196" transform="matrix(1 0 0 1 412.8 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_197" transform="matrix(1 0 0 1 432.0 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_198" transform="matrix(1 0 0 1 451.2 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_199" transform="matrix(1 0 0 1 470.4 174.6)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_200" transform="matrix(1 0 0 1 9.6 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_201" transform="matrix(1 0 0 1 28.8 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_202" transform="matrix(1 0 0 1 48.0 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_203" transform="matrix(1 0 0 1 67.2 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_204" transform="matrix(1 0 0 1 86.4 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_205" transform="matrix(1 0 0 1 105.6 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_206" transform="matrix(1 0 0 1 124.8 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_207" transform="matrix(1 0 0 1 144.0 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_208" transform="matrix(1 0 0 1 163.2 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_209" transform="matrix(1 0 0 1 182.4 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_210" transform="matrix(1 0 0 1 201.6 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_211" transform="matrix(1 0 0 1 220.8 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_212" transform="matrix(1 0 0 1 240.0 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_213" transform="matrix(1 0 0 1 259.2 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_214" transform="matrix(1 0 0 1 278.4 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_215" transform="matrix(1 0 0 1 297.6 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_216" transform="matrix(1 0 0 1 316.8 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_217" transform="matrix(1 0 0 1 336.0 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_218" transform="matrix(1 0 0 1 355.2 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_219" transform="matrix(1 0 0 1 374.4 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_220" transform="matrix(1 0 0 1 393.6 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_221" transform="matrix(1 0 0 1 412.8 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_222" transform="matrix(1 0 0 1 432.0 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_223" transform="matrix(1 0 0 1 451.2 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
-  <circle id="diffusion_node_224" transform="matrix(1 0 0 1 470.4 193.8)" cx="0" cy="0" r="4.5" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+<!-- engraved strokes (scaled by display.cpp); the stock header stays above y 20 -->
+  <path id="diffusion_node_0" transform="matrix(1 0 0 1 9.6 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_1" transform="matrix(1 0 0 1 28.8 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_2" transform="matrix(1 0 0 1 48.0 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_3" transform="matrix(1 0 0 1 67.2 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_4" transform="matrix(1 0 0 1 86.4 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_5" transform="matrix(1 0 0 1 105.6 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_6" transform="matrix(1 0 0 1 124.8 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_7" transform="matrix(1 0 0 1 144.0 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_8" transform="matrix(1 0 0 1 163.2 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_9" transform="matrix(1 0 0 1 182.4 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_10" transform="matrix(1 0 0 1 201.6 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_11" transform="matrix(1 0 0 1 220.8 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_12" transform="matrix(1 0 0 1 240.0 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_13" transform="matrix(1 0 0 1 259.2 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_14" transform="matrix(1 0 0 1 278.4 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_15" transform="matrix(1 0 0 1 297.6 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_16" transform="matrix(1 0 0 1 316.8 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_17" transform="matrix(1 0 0 1 336.0 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_18" transform="matrix(1 0 0 1 355.2 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_19" transform="matrix(1 0 0 1 374.4 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_20" transform="matrix(1 0 0 1 393.6 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_21" transform="matrix(1 0 0 1 412.8 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_22" transform="matrix(1 0 0 1 432.0 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_23" transform="matrix(1 0 0 1 451.2 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_24" transform="matrix(1 0 0 1 470.4 40.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_25" transform="matrix(1 0 0 1 9.6 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_26" transform="matrix(1 0 0 1 28.8 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_27" transform="matrix(1 0 0 1 48.0 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_28" transform="matrix(1 0 0 1 67.2 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_29" transform="matrix(1 0 0 1 86.4 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_30" transform="matrix(1 0 0 1 105.6 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_31" transform="matrix(1 0 0 1 124.8 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_32" transform="matrix(1 0 0 1 144.0 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_33" transform="matrix(1 0 0 1 163.2 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_34" transform="matrix(1 0 0 1 182.4 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_35" transform="matrix(1 0 0 1 201.6 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_36" transform="matrix(1 0 0 1 220.8 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_37" transform="matrix(1 0 0 1 240.0 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_38" transform="matrix(1 0 0 1 259.2 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_39" transform="matrix(1 0 0 1 278.4 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_40" transform="matrix(1 0 0 1 297.6 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_41" transform="matrix(1 0 0 1 316.8 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_42" transform="matrix(1 0 0 1 336.0 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_43" transform="matrix(1 0 0 1 355.2 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_44" transform="matrix(1 0 0 1 374.4 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_45" transform="matrix(1 0 0 1 393.6 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_46" transform="matrix(1 0 0 1 412.8 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_47" transform="matrix(1 0 0 1 432.0 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_48" transform="matrix(1 0 0 1 451.2 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_49" transform="matrix(1 0 0 1 470.4 59.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_50" transform="matrix(1 0 0 1 9.6 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_51" transform="matrix(1 0 0 1 28.8 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_52" transform="matrix(1 0 0 1 48.0 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_53" transform="matrix(1 0 0 1 67.2 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_54" transform="matrix(1 0 0 1 86.4 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_55" transform="matrix(1 0 0 1 105.6 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_56" transform="matrix(1 0 0 1 124.8 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_57" transform="matrix(1 0 0 1 144.0 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_58" transform="matrix(1 0 0 1 163.2 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_59" transform="matrix(1 0 0 1 182.4 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_60" transform="matrix(1 0 0 1 201.6 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_61" transform="matrix(1 0 0 1 220.8 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_62" transform="matrix(1 0 0 1 240.0 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_63" transform="matrix(1 0 0 1 259.2 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_64" transform="matrix(1 0 0 1 278.4 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_65" transform="matrix(1 0 0 1 297.6 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_66" transform="matrix(1 0 0 1 316.8 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_67" transform="matrix(1 0 0 1 336.0 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_68" transform="matrix(1 0 0 1 355.2 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_69" transform="matrix(1 0 0 1 374.4 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_70" transform="matrix(1 0 0 1 393.6 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_71" transform="matrix(1 0 0 1 412.8 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_72" transform="matrix(1 0 0 1 432.0 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_73" transform="matrix(1 0 0 1 451.2 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_74" transform="matrix(1 0 0 1 470.4 78.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_75" transform="matrix(1 0 0 1 9.6 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_76" transform="matrix(1 0 0 1 28.8 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_77" transform="matrix(1 0 0 1 48.0 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_78" transform="matrix(1 0 0 1 67.2 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_79" transform="matrix(1 0 0 1 86.4 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_80" transform="matrix(1 0 0 1 105.6 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_81" transform="matrix(1 0 0 1 124.8 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_82" transform="matrix(1 0 0 1 144.0 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_83" transform="matrix(1 0 0 1 163.2 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_84" transform="matrix(1 0 0 1 182.4 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_85" transform="matrix(1 0 0 1 201.6 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_86" transform="matrix(1 0 0 1 220.8 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_87" transform="matrix(1 0 0 1 240.0 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_88" transform="matrix(1 0 0 1 259.2 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_89" transform="matrix(1 0 0 1 278.4 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_90" transform="matrix(1 0 0 1 297.6 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_91" transform="matrix(1 0 0 1 316.8 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_92" transform="matrix(1 0 0 1 336.0 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_93" transform="matrix(1 0 0 1 355.2 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_94" transform="matrix(1 0 0 1 374.4 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_95" transform="matrix(1 0 0 1 393.6 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_96" transform="matrix(1 0 0 1 412.8 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_97" transform="matrix(1 0 0 1 432.0 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_98" transform="matrix(1 0 0 1 451.2 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_99" transform="matrix(1 0 0 1 470.4 97.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_100" transform="matrix(1 0 0 1 9.6 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_101" transform="matrix(1 0 0 1 28.8 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_102" transform="matrix(1 0 0 1 48.0 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_103" transform="matrix(1 0 0 1 67.2 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_104" transform="matrix(1 0 0 1 86.4 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_105" transform="matrix(1 0 0 1 105.6 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_106" transform="matrix(1 0 0 1 124.8 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_107" transform="matrix(1 0 0 1 144.0 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_108" transform="matrix(1 0 0 1 163.2 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_109" transform="matrix(1 0 0 1 182.4 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_110" transform="matrix(1 0 0 1 201.6 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_111" transform="matrix(1 0 0 1 220.8 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_112" transform="matrix(1 0 0 1 240.0 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_113" transform="matrix(1 0 0 1 259.2 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_114" transform="matrix(1 0 0 1 278.4 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_115" transform="matrix(1 0 0 1 297.6 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_116" transform="matrix(1 0 0 1 316.8 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_117" transform="matrix(1 0 0 1 336.0 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_118" transform="matrix(1 0 0 1 355.2 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_119" transform="matrix(1 0 0 1 374.4 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_120" transform="matrix(1 0 0 1 393.6 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_121" transform="matrix(1 0 0 1 412.8 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_122" transform="matrix(1 0 0 1 432.0 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_123" transform="matrix(1 0 0 1 451.2 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_124" transform="matrix(1 0 0 1 470.4 117.0)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_125" transform="matrix(1 0 0 1 9.6 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_126" transform="matrix(1 0 0 1 28.8 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_127" transform="matrix(1 0 0 1 48.0 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_128" transform="matrix(1 0 0 1 67.2 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_129" transform="matrix(1 0 0 1 86.4 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_130" transform="matrix(1 0 0 1 105.6 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_131" transform="matrix(1 0 0 1 124.8 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_132" transform="matrix(1 0 0 1 144.0 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_133" transform="matrix(1 0 0 1 163.2 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_134" transform="matrix(1 0 0 1 182.4 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_135" transform="matrix(1 0 0 1 201.6 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_136" transform="matrix(1 0 0 1 220.8 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_137" transform="matrix(1 0 0 1 240.0 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_138" transform="matrix(1 0 0 1 259.2 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_139" transform="matrix(1 0 0 1 278.4 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_140" transform="matrix(1 0 0 1 297.6 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_141" transform="matrix(1 0 0 1 316.8 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_142" transform="matrix(1 0 0 1 336.0 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_143" transform="matrix(1 0 0 1 355.2 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_144" transform="matrix(1 0 0 1 374.4 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_145" transform="matrix(1 0 0 1 393.6 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_146" transform="matrix(1 0 0 1 412.8 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_147" transform="matrix(1 0 0 1 432.0 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_148" transform="matrix(1 0 0 1 451.2 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_149" transform="matrix(1 0 0 1 470.4 136.2)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_150" transform="matrix(1 0 0 1 9.6 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_151" transform="matrix(1 0 0 1 28.8 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_152" transform="matrix(1 0 0 1 48.0 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_153" transform="matrix(1 0 0 1 67.2 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_154" transform="matrix(1 0 0 1 86.4 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_155" transform="matrix(1 0 0 1 105.6 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_156" transform="matrix(1 0 0 1 124.8 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_157" transform="matrix(1 0 0 1 144.0 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_158" transform="matrix(1 0 0 1 163.2 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_159" transform="matrix(1 0 0 1 182.4 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_160" transform="matrix(1 0 0 1 201.6 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_161" transform="matrix(1 0 0 1 220.8 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_162" transform="matrix(1 0 0 1 240.0 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_163" transform="matrix(1 0 0 1 259.2 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_164" transform="matrix(1 0 0 1 278.4 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_165" transform="matrix(1 0 0 1 297.6 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_166" transform="matrix(1 0 0 1 316.8 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_167" transform="matrix(1 0 0 1 336.0 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_168" transform="matrix(1 0 0 1 355.2 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_169" transform="matrix(1 0 0 1 374.4 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_170" transform="matrix(1 0 0 1 393.6 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_171" transform="matrix(1 0 0 1 412.8 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_172" transform="matrix(1 0 0 1 432.0 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_173" transform="matrix(1 0 0 1 451.2 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_174" transform="matrix(1 0 0 1 470.4 155.4)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_175" transform="matrix(1 0 0 1 9.6 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_176" transform="matrix(1 0 0 1 28.8 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_177" transform="matrix(1 0 0 1 48.0 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_178" transform="matrix(1 0 0 1 67.2 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_179" transform="matrix(1 0 0 1 86.4 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_180" transform="matrix(1 0 0 1 105.6 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_181" transform="matrix(1 0 0 1 124.8 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_182" transform="matrix(1 0 0 1 144.0 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_183" transform="matrix(1 0 0 1 163.2 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_184" transform="matrix(1 0 0 1 182.4 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_185" transform="matrix(1 0 0 1 201.6 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_186" transform="matrix(1 0 0 1 220.8 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_187" transform="matrix(1 0 0 1 240.0 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_188" transform="matrix(1 0 0 1 259.2 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_189" transform="matrix(1 0 0 1 278.4 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_190" transform="matrix(1 0 0 1 297.6 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_191" transform="matrix(1 0 0 1 316.8 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_192" transform="matrix(1 0 0 1 336.0 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_193" transform="matrix(1 0 0 1 355.2 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_194" transform="matrix(1 0 0 1 374.4 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_195" transform="matrix(1 0 0 1 393.6 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_196" transform="matrix(1 0 0 1 412.8 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_197" transform="matrix(1 0 0 1 432.0 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_198" transform="matrix(1 0 0 1 451.2 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_199" transform="matrix(1 0 0 1 470.4 174.6)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_200" transform="matrix(1 0 0 1 9.6 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_201" transform="matrix(1 0 0 1 28.8 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_202" transform="matrix(1 0 0 1 48.0 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_203" transform="matrix(1 0 0 1 67.2 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_204" transform="matrix(1 0 0 1 86.4 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_205" transform="matrix(1 0 0 1 105.6 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_206" transform="matrix(1 0 0 1 124.8 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_207" transform="matrix(1 0 0 1 144.0 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_208" transform="matrix(1 0 0 1 163.2 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_209" transform="matrix(1 0 0 1 182.4 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_210" transform="matrix(1 0 0 1 201.6 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_211" transform="matrix(1 0 0 1 220.8 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_212" transform="matrix(1 0 0 1 240.0 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_213" transform="matrix(1 0 0 1 259.2 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_214" transform="matrix(1 0 0 1 278.4 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_215" transform="matrix(1 0 0 1 297.6 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_216" transform="matrix(1 0 0 1 316.8 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_217" transform="matrix(1 0 0 1 336.0 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_218" transform="matrix(1 0 0 1 355.2 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_219" transform="matrix(1 0 0 1 374.4 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_220" transform="matrix(1 0 0 1 393.6 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_221" transform="matrix(1 0 0 1 412.8 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_222" transform="matrix(1 0 0 1 432.0 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_223" transform="matrix(1 0 0 1 451.2 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <path id="diffusion_node_224" transform="matrix(1 0 0 1 470.4 193.8)" d="M-5.374,-4.5255 L4.5255,5.374 L5.374,4.5255 L-4.5255,-5.374 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
 <circle id="diffusion_palette_0" cx="640" cy="0" r="1" fill="#000000" stroke="#000000" stroke-width="1"/>
 <circle id="diffusion_palette_1" cx="640" cy="0" r="1" fill="#323232" stroke="#323232" stroke-width="1"/>
 <circle id="diffusion_palette_2" cx="640" cy="0" r="1" fill="#4B4B4B" stroke="#4B4B4B" stroke-width="1"/>

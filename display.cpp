@@ -15,9 +15,10 @@ using opxy::u32;
 const u32 redraw_budget = 16;
 const i32 pitch_q10 = 19661;  // 480 / 25 px, Q10
 const i32 left_q10 = 9830, top_q10 = 41165;  // 9 rows centred in y 20..214
-// As Reaction: radius 1 + 4.8c px scaled to the 19.2 px pitch, over the authored r = 4.5.
-const i32 level_scale[16] = {1024, 433, 537, 642, 747, 852, 957, 1062, 1167, 1271, 1376, 1481, 1586, 1691, 1796, 1901};
-const u32 level_shade[16] = {0, 3, 3, 4, 5, 5, 5, 6, 7, 7, 7, 8, 9, 9, 9, 10};
+// Line engraving (screen revision 04, h5): each dot is a 14 px, 45-degree (leaning opposite to Reaction) stroke scaled 0.3 + 1.65c
+// (up to 27 px, the diagonal pitch, so dense colony joins into unbroken lines), greys 6..10.
+const i32 level_scale[16] = {1024, 508, 610, 712, 815, 917, 1020, 1122, 1225, 1327, 1429, 1532, 1634, 1737, 1840, 1942};
+const u32 level_shade[16] = {0, 6, 7, 7, 7, 7, 8, 8, 8, 8, 9, 9, 9, 9, 10, 10};
 // Per division (1/32 .. 1/2): the scale in quarters (short echoes fine), and the drift in Q8 dots a
 // second that puts consecutive echoes 4 .. 14 dots apart at 120 BPM (spacing / period). Closer, the
 // echoes blur into one smear at the seam (the concept's 1.5 + 24/sixteenths moved them ~1 dot a period).
