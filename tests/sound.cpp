@@ -313,6 +313,43 @@ void test_quiet() {
     check(db <= -60, "15 quiet: a quiet send's repeats are grainier than a loud one's");
 }
 
+// Golden output: the exact samples of fixed scenarios, hashed (FNV-1a over the Q31 words), so a CPU
+// refactor that must not change the sound proves it. Regenerate only for a deliberate sound change.
+struct Golden { const char* name; double fb, tone; unsigned time; double level; bool tempo; opxy::u32 hash; };
+opxy::u32 fnv(const Run& run) {
+    opxy::u32 h = 2166136261u;
+    for (unsigned i = 0; i < run.l.size(); ++i)
+        for (int c = 0; c < 2; ++c) {
+            const opxy::u32 w = static_cast<opxy::u32>(static_cast<opxy::i32>(std::llround((c ? run.r[i] : run.l[i]) * 2147483648.0)));
+            for (int b = 0; b < 4; ++b) { h ^= (w >> (8 * b)) & 255u; h *= 16777619u; }
+        }
+    return h;
+}
+void test_golden() {
+    static const Golden cases[] = {
+        {"defaults", .6, .35, 5, .5, false, 0x47d5ca20},     {"tone 0", .6, 0, 5, .5, false, 0x0b2d0eee},
+        {"tone 1", .6, 1, 5, .5, false, 0x8ac6eb42},        {"feedback 0", 0, .35, 5, .5, false, 0x978707bf},
+        {"feedback 0.9", .9, .35, 5, .5, false, 0x4571984c}, {"feedback 1.0", 1, .35, 5, .5, false, 0x658e6bdb},
+        {"feedback 1.05", 1.05, .6, 5, .5, false, 0xc2064bff}, {"1/32", .6, .35, 0, .5, false, 0x417393ee},
+        {"1/2", .7, .35, 7, .5, false, 0xa70900f8},          {"tempo change", .6, .35, 5, .5, true, 0xc8777ad7},
+        {"quiet send", .6, .35, 5, .0005, false, 0x1758a07c},
+    };
+    bool ok = true;
+    for (const Golden& g : cases) {
+        Run run(g.fb, g.tone, g.time);
+        noise_seed = 4242;
+        const double level = g.level;
+        run.play(44100 * 4, [&](unsigned n, int c) {
+            if (g.tempo && n % 64 == 0 && c == 0) run.transport.bpm_x10 = n < 44100 * 2 ? 1200 : 1370;
+            const double t = n / fs, gate = (n % 22050) < 2205 && n < 44100 * 3 ? 1.0 : 0.0;
+            return level * gate * (std::sin(2 * pi * (c ? 330 : 220) * t) * 0.7 + noise() * 0.3);
+        });
+        const opxy::u32 h = fnv(run);
+        if (h != g.hash) { std::printf("  golden: %s hash 0x%08x, expected 0x%08x\n", g.name, h, g.hash); ok = false; }
+    }
+    check(ok, "16 golden: the output changed");
+}
+
 // A steady tone's repeat holds its pitch: warble moves it gently, tempo wobble not at all.
 void test_jitter() {
     const auto sine = [](unsigned n, int) { return 0.5 * std::sin(2 * pi * 440 * n / fs); };
@@ -349,6 +386,7 @@ int main() {
     test_erosion();
     test_clean();
     test_quiet();
+    test_golden();
     if (!failures) std::puts("PASS diffusion sound tests");
     return failures ? 1 : 0;
 }

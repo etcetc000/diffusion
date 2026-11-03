@@ -118,6 +118,39 @@ i32 limiter_gain(i32 peak) {
 
 u32 next(u32 seed) { return seed * 1103515245u + 12345u; }  // Warble.h's generator
 
+// Per-block taps. A block's tap moves at most ~22 frames, so its 64 reads span under 128 frames: decode
+// that span once (one written check and one shift word per frame), then interpolate branch-free.
+// Same arithmetic as tap(), so the same samples.
+const u32 kSpan = 128;
+struct Taps { i32 offset, move; bool smear; };
+inline i32 at_sample(const Taps& t, unsigned i) {
+    const i32 o = t.offset + ((t.move * static_cast<i32>(i + 1)) >> 6) - (t.smear ? kSmearDelay : 0);
+    return t.smear && o < kLoopShortest ? kLoopShortest : o;
+}
+// Fills out[64] with one channel's taps, scaled by >> post. False (nothing written) if the span is
+// too long for the scratch, so the caller can fall back to per-sample taps.
+template <bool left>
+bool taps(i32* out, i32 post, i32* dec, const Taps& t, const i32* line, const i32* shifts, u32 frames, u32 write, u32 written) {
+    const i32 w0 = at_sample(t, 0) >> 8, w1 = at_sample(t, opxy::block_frames - 1) >> 8;
+    const i32 most = w0 > w1 ? w0 : w1, least = w0 < w1 ? w0 : w1;
+    const i32 lo = -most - 1, hi = static_cast<i32>(opxy::block_frames) - 1 - least;  // relative to write
+    if (hi - lo + 1 > static_cast<i32>(kSpan)) return false;
+    u32 q = static_cast<u32>(static_cast<i32>(write) + lo + (static_cast<i32>(write) + lo < 0 ? static_cast<i32>(frames) : 0));
+    for (i32 rel = lo; rel <= hi; ++rel) {
+        const u32 shift = static_cast<u32>(shifts[q >> 6]);
+        const i32 v = left ? high(line[q]) >> ((shift >> 16) & 15) : low(line[q]) >> (shift & 15);  // masked: unwritten words are junk
+        dec[rel - lo] = -rel > static_cast<i32>(written) ? 0 : v;
+        q = q + 1 == frames ? 0 : q + 1;
+    }
+    for (unsigned i = 0; i < opxy::block_frames; ++i) {
+        const i32 o = at_sample(t, i);
+        const i32 k = static_cast<i32>(i) - (o >> 8) - lo;
+        const i32 a = dec[k], b = dec[k - 1];
+        out[i] = (((a >> 1) + multiply((b >> 1) - (a >> 1), (o & 255) << 23)) * 2) >> post;
+    }
+    return true;
+}
+
 // Erosion: a 64-cell Gray-Scott ring laid over one echo period. Spots seeded at random eat the
 // substrate u, and the loop loses those stretches of each repeat, so long tails come back in
 // drifting fragments like mould on tape. F .035, k .062, Du .2, Dv .1 (as Reaction's living
@@ -164,11 +197,17 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
         return;
     }
     i32* const line = buffer.words;
-    // Line frames (whole blocks, so the write head stays block-aligned), then a shift word a block.
-    const u32 frames = (buffer.count - smear_words) / 65 * 64;
+    // Line frames (whole blocks, so the write head stays block-aligned), then a shift word a block,
+    // then the block scratch, then the smear lines.
+    const u32 frames = (buffer.count - smear_words - scratch_words) / 65 * 64;
     i32* const shifts = line + frames;
     i32* const smear_l = buffer.words + (buffer.count - smear_words);
     i32* const smear_r = smear_l + smear_words / 2;
+    i32* const send_l = smear_l - scratch_words;  // scratch: the stack is small on the device
+    i32* const send_r = send_l + opxy::block_frames;
+    i32* const loop_l = send_r + opxy::block_frames;
+    i32* const loop_r = loop_l + opxy::block_frames;
+    i32* const dec = loop_r + opxy::block_frames;
 
     const i32 feedback = control(parameters[1]), tone = control(parameters[2]);
     if (!state.primed) {
@@ -209,12 +248,12 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
 
     const i32 end_l = state.time + state.wob_smooth, end_r = end_l + multiply(end_l, kThird);
     if (!state.primed) { state.offset_l = end_l; state.offset_r = end_r; }
-    // Each block's whole move, spread exactly over its 64 samples (pass 2): a per-sample step in
-    // whole Q8 units rounded slow warble to bursts of a 1/256-frame slope, ~7 cents of jitter.
-    const i32 move_l = end_l - state.offset_l, move_r = end_r - state.offset_r;
+    // Each block's whole move (end − offset) is spread exactly over its 64 samples (pass 2): a per-sample
+    // step in whole Q8 units rounded slow warble to bursts of a 1/256-frame slope, ~7 cents of jitter.
     state.primed |= 1;
 
-    // Loop coefficients, per block.
+    // Loop coefficients, per block. Stages that are off at this setting (smear below 80%, drive below
+    // 60%, erosion below 85%) are skipped for the block; what they'd compute becomes its exact constant.
     const i32 highpass = kHighpass80 + multiply(fb, kHighpass300 - kHighpass80);
     const i32* lp = kLowpass + (tn >> 27);
     const i32 lowpass = lp[0] + multiply(lp[1] - lp[0], (tn & 0x7ffffff) << 4);
@@ -226,120 +265,176 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     // so the loop uses 1/drive: unity for small signals, saturation only on peaks.
     const i32 excess = fb > kDriveKnee ? fb - kDriveKnee : 0;
     const i32 drive_q28 = (1 << 28) + (excess >> 1);
-    const u32 inverse = (0x80000000u / static_cast<u32>(drive_q28 >> 13)) << 15;  // a divide per block
-    const i32 makeup = inverse > static_cast<u32>(kMaximum) ? kMaximum : static_cast<i32>(inverse);
-    // Limiter gain toward threshold / peak (a divide per block), ramped.
+    i32 makeup = kMaximum;  // 1/drive at drive 1 (2^31, held at the maximum)
+    if (excess) {
+        const u32 inverse = (0x80000000u / static_cast<u32>(drive_q28 >> 13)) << 15;  // a divide per block
+        makeup = inverse > static_cast<u32>(kMaximum) ? kMaximum : static_cast<i32>(inverse);
+    }
+    // Limiter gain toward threshold / peak (a divide per block, only above the threshold), ramped.
     const i32 aim = limiter_gain(state.peak);
     const i32 gain_step = (aim - state.gain) >> 6;
 
-    // Pass 1: keep the send input; this block's line words are written at the end of pass 3.
-    i32 send_l[opxy::block_frames], send_r[opxy::block_frames];
+    // Pass 1: keep the send input; this block's line words are written at the end.
     for (unsigned i = 0; i < opxy::block_frames; ++i) { send_l[i] = left[i]; send_r[i] = right[i]; }
 
     // Pass 2: the repeats, which are also the output. Reads stay ≥ 64 frames back, before this block.
-    u32 now = state.write;
-    const i32 offset_l = state.offset_l, offset_r = state.offset_r;
-    for (unsigned i = 0; i < opxy::block_frames; ++i) {
-        const u32 limit = state.written + i;
-        const i32 at = static_cast<i32>(i + 1);
-        left[i] = tap<true>(line, shifts, frames, now, limit, offset_l + ((move_l * at) >> 6));
-        right[i] = tap<false>(line, shifts, frames, now, limit, offset_r + ((move_r * at) >> 6));
-        now = now + 1 == frames ? 0 : now + 1;
+    const u32 write = state.write, written = state.written;
+    const Taps out_l = {state.offset_l, end_l - state.offset_l, false}, out_r = {state.offset_r, end_r - state.offset_r, false};
+    if (!taps<true>(left, 0, dec, out_l, line, shifts, frames, write, written) ||
+        !taps<false>(right, 0, dec, out_r, line, shifts, frames, write, written)) {
+        u32 now = write;
+        for (unsigned i = 0; i < opxy::block_frames; ++i) {
+            left[i] = tap<true>(line, shifts, frames, now, written + i, at_sample(out_l, i));
+            right[i] = tap<false>(line, shifts, frames, now, written + i, at_sample(out_r, i));
+            now = now + 1 == frames ? 0 : now + 1;
+        }
     }
     state.offset_l = end_l;
     state.offset_r = end_r;
 
-    // Pass 3: the loop at half scale, HP → LP → smear → limiter → drive, back into the line.
-    // Locals, not state fields, so the per-sample work stays in registers.
+    // Pass 3: the loop at half scale, HP → LP → smear → limiter → drive, back into the line; one
+    // stage a pass. Its input: the output taps, or with the smear on, taps 1206 frames later.
     const i32* li = kLowInverse + (tn >> 27);
     const i32 low_inverse = li[0] + multiply(li[1] - li[0], (tn & 0x7ffffff) << 4);
     const i32 compensation_q30 = (1 << 30) + (multiply(kHighRatio + multiply(fb, kHighRatioFeedback), low_inverse) >> 1);
     const i32 level_plain = multiply(multiply(makeup, fb_q30), compensation_q30);  // Q29, at most 1.58
+    if (kap) {
+        const Taps sl = {out_l.offset, out_l.move, true}, sr = {out_r.offset, out_r.move, true};
+        if (!taps<true>(loop_l, 1, dec, sl, line, shifts, frames, write, written) ||
+            !taps<false>(loop_r, 1, dec, sr, line, shifts, frames, write, written)) {
+            u32 now = write;
+            for (unsigned i = 0; i < opxy::block_frames; ++i) {
+                loop_l[i] = tap<true>(line, shifts, frames, now, written + i, at_sample(sl, i)) >> 1;
+                loop_r[i] = tap<false>(line, shifts, frames, now, written + i, at_sample(sr, i)) >> 1;
+                now = now + 1 == frames ? 0 : now + 1;
+            }
+        }
+    } else {
+        for (unsigned i = 0; i < opxy::block_frames; ++i) { loop_l[i] = left[i] >> 1; loop_r[i] = right[i] >> 1; }
+    }
 
-    // Erosion rises with feedback past 85%: 0 there, 1 at 105%.
+    // Filters, one channel a pass.
+    i32 hp = state.hp_l, lo = state.lp_l;
+    for (unsigned i = 0; i < opxy::block_frames; ++i) {
+        const i32 x = loop_l[i];
+        hp += multiply(x - hp, highpass);
+        lo += multiply(x - hp - lo, lowpass);
+        loop_l[i] = lo;
+    }
+    state.hp_l = hp; state.lp_l = lo;
+    hp = state.hp_r; lo = state.lp_r;
+    for (unsigned i = 0; i < opxy::block_frames; ++i) {
+        const i32 x = loop_r[i];
+        hp += multiply(x - hp, highpass);
+        lo += multiply(x - hp - lo, lowpass);
+        loop_r[i] = lo;
+    }
+    state.hp_r = hp; state.lp_r = lo;
+
+    // Gillet's allpass: acc = x + k·tail; write acc; out = tail − k·acc. Only while on.
+    u32 ptr = state.smear_ptr;
+    if (kap) {
+        for (unsigned i = 0; i < opxy::block_frames; ++i) {
+            i32 yl = loop_l[i], yr = loop_r[i];
+            ptr = (ptr - 1) & kSmearMask;
+            for (unsigned d = 0; d < 4; ++d) {
+                const u32 at = (ptr + kSmearBase[d] + kSmearLength[d] - 1) & kSmearMask;
+                const i32 tl = smear_l[at], tr = smear_r[at];
+                const i32 al = add(yl, multiply(tl, kap)), ar = add(yr, multiply(tr, kap));
+                const u32 head = (ptr + kSmearBase[d]) & kSmearMask;
+                smear_l[head] = al;  // 32-bit: 16-bit storage re-quantised every pass
+                smear_r[head] = ar;
+                yl = add(tl, -multiply(al, kap));
+                yr = add(tr, -multiply(ar, kap));
+            }
+            loop_l[i] = yl; loop_r[i] = yr;
+        }
+    } else {
+        ptr = (ptr - opxy::block_frames) & kSmearMask;
+    }
+    state.smear_ptr = ptr;
+
+    // Erosion rises with feedback past 85%: 0 there, 1 at 105%. Off, its field rests (the shared
+    // random still advances, for the warble), every stretch keeps the plain constant and the loop
+    // needs no renormalising.
     const i32 eroding = fb > kErodeKnee ? fb - kErodeKnee : 0;
     const i32 erosion = eroding >= kErodeSpan ? kMaximum : eroding * 5 + (eroding >> 2);
-    if ((state.primed ^= 2) & 2) erode_step(state, erosion);
     const i32 erosion_q15 = erosion >> 16;
-    // Keep the loop's average gain: what the eaten stretches lose, the surviving fragments carry,
-    // so Feedback still means loop gain and a 105% throw still runs away (a divide per block).
-    i32 mean_u = 0;
-    for (u32 c = 0; c < erode_cells; ++c) mean_u += state.erode_u[c];
-    mean_u >>= 6;
-    const u32 mean_keep = static_cast<u32>(32767 - ((erosion_q15 * (32767 - mean_u)) >> 15));
-    const i32 renorm_q30 = static_cast<i32>((0x40000000u / mean_keep) << 15);
+    const bool step = (state.primed ^= 2) & 2;
+    i32 renorm_q30 = static_cast<i32>((0x40000000u / 32767u) << 15);  // keep 1: the constant below
+    if (erosion) {  // not erosion_q15: just past the knee it can still seed (and draw the random twice)
+        if (step) erode_step(state, erosion);
+        // Keep the loop's average gain: what the eaten stretches lose, the surviving fragments carry,
+        // so Feedback still means loop gain and a 105% throw still runs away (a divide per block).
+        i32 mean_u = 0;
+        for (u32 c = 0; c < erode_cells; ++c) mean_u += state.erode_u[c];
+        mean_u >>= 6;
+        const u32 mean_keep = static_cast<u32>(32767 - ((erosion_q15 * (32767 - mean_u)) >> 15));
+        renorm_q30 = static_cast<i32>((0x40000000u / mean_keep) << 15);
+    } else if (step) {
+        state.seed = next(state.seed);  // erode_step's draw: never seeds at erosion 0
+    }
     // The ring spans one echo period at the current time: one divide a block.
     const u32 period = static_cast<u32>(state.time >> 8);
     const u32 erode_step_q24 = (erode_cells << 24) / (period ? period : 1);
     const i32 level = multiply(level_plain, renorm_q30) * 2;  // Q29, at most ~2.1
-    i32 hp_l = state.hp_l, hp_r = state.hp_r, lp_l = state.lp_l, lp_r = state.lp_r;
+
+    // Limiter, gain ramp and drive, then level: the loop's two channels share one peak.
     i32 peak = state.peak, gain = state.gain;
-    now = state.write;
-    u32 ptr = state.smear_ptr, erode_pos = state.erode_pos;
     for (unsigned i = 0; i < opxy::block_frames; ++i) {
-        i32 xl = left[i] >> 1, xr = right[i] >> 1;
-        if (kap) {
-            const i32 at = static_cast<i32>(i + 1);
-            const i32 ol = offset_l + ((move_l * at) >> 6) - kSmearDelay, orr = offset_r + ((move_r * at) >> 6) - kSmearDelay;
-            const u32 limit = state.written + i;
-            xl = tap<true>(line, shifts, frames, now, limit, ol > kLoopShortest ? ol : kLoopShortest) >> 1;
-            xr = tap<false>(line, shifts, frames, now, limit, orr > kLoopShortest ? orr : kLoopShortest) >> 1;
-        }
-        hp_l += multiply(xl - hp_l, highpass);
-        hp_r += multiply(xr - hp_r, highpass);
-        lp_l += multiply(xl - hp_l - lp_l, lowpass);
-        lp_r += multiply(xr - hp_r - lp_r, lowpass);
-        i32 yl = lp_l, yr = lp_r;
-
-        // Gillet's allpass: acc = x + k·tail; write acc; out = tail − k·acc. Skipped while off.
-        ptr = (ptr - 1) & kSmearMask;
-        for (unsigned d = 0; kap && d < 4; ++d) {
-            const u32 at = (ptr + kSmearBase[d] + kSmearLength[d] - 1) & kSmearMask;
-            const i32 tl = smear_l[at], tr = smear_r[at];
-            const i32 al = add(yl, multiply(tl, kap)), ar = add(yr, multiply(tr, kap));
-            const u32 head = (ptr + kSmearBase[d]) & kSmearMask;
-            smear_l[head] = al;  // 32-bit: 16-bit storage re-quantised every pass
-            smear_r[head] = ar;
-            yl = add(tl, -multiply(al, kap));
-            yr = add(tr, -multiply(ar, kap));
-        }
-
+        const i32 yl = loop_l[i], yr = loop_r[i];
         const i32 m = magnitude(yl) > magnitude(yr) ? magnitude(yl) : magnitude(yr);
         peak += multiply(m - peak, m > peak ? kAttack : kRelease);
         gain += gain_step;
         // Half scale × gain × drive/8 → ±1 at 2^27, then back to Q31 for the soft clip.
         const i32 dl = clamp(multiply(multiply(yl, gain), drive_q28), (1 << 27) - 1) * 16;
         const i32 dr = clamp(multiply(multiply(yr, gain), drive_q28), (1 << 27) - 1) * 16;
-        // Erosion: this stretch of the period keeps 1 − erosion·(1 − u) of the loop.
-        erode_pos = (erode_pos + erode_step_q24) & ((erode_cells << 24) - 1);
-        const u32 cell = erode_pos >> 24;
-        const i32 u0 = state.erode_u[cell], u1 = state.erode_u[(cell + 1) & (erode_cells - 1)];
-        const i32 u = u0 + (((u1 - u0) * static_cast<i32>((erode_pos >> 9) & 0x7fff)) >> 15);
-        const i32 keep = (32767 - ((erosion_q15 * (32767 - u)) >> 15)) * 65536;
-        const i32 ll = multiply(multiply(sat(dl), level), keep), lr = multiply(multiply(sat(dr), level), keep);
-        send_l[i] = sat(add(send_l[i], add(add(ll, ll), add(ll, ll))));
-        send_r[i] = sat(add(send_r[i], add(add(lr, lr), add(lr, lr))));
-        now = now + 1 == frames ? 0 : now + 1;
+        loop_l[i] = multiply(sat(dl), level);
+        loop_r[i] = multiply(sat(dr), level);
     }
-    // This block into the line: per channel, scaled up to its own peak and rounded to 16 bits.
+    state.peak = peak;
+    state.gain = aim;
+
+    // Erosion: this stretch of the period keeps 1 − erosion·(1 − u) of the loop.
+    u32 erode_pos = state.erode_pos;
+    if (erosion_q15) {
+        for (unsigned i = 0; i < opxy::block_frames; ++i) {
+            erode_pos = (erode_pos + erode_step_q24) & ((erode_cells << 24) - 1);
+            const u32 cell = erode_pos >> 24;
+            const i32 u0 = state.erode_u[cell], u1 = state.erode_u[(cell + 1) & (erode_cells - 1)];
+            const i32 u = u0 + (((u1 - u0) * static_cast<i32>((erode_pos >> 9) & 0x7fff)) >> 15);
+            const i32 keep = (32767 - ((erosion_q15 * (32767 - u)) >> 15)) * 65536;
+            loop_l[i] = multiply(loop_l[i], keep);
+            loop_r[i] = multiply(loop_r[i], keep);
+        }
+    } else {
+        erode_pos = (erode_pos + erode_step_q24 * opxy::block_frames) & ((erode_cells << 24) - 1);
+        for (unsigned i = 0; i < opxy::block_frames; ++i) {
+            loop_l[i] = multiply(loop_l[i], 32767 * 65536);
+            loop_r[i] = multiply(loop_r[i], 32767 * 65536);
+        }
+    }
+    state.erode_pos = erode_pos;
+
+    // The send plus four times the loop, soft-clipped, then into the line: per channel scaled up to the
+    // block's own peak and rounded to 16 bits.
     i32 most_l = 0, most_r = 0;
     for (unsigned i = 0; i < opxy::block_frames; ++i) {
-        const i32 ml = magnitude(send_l[i]), mr = magnitude(send_r[i]);
+        const i32 ll = loop_l[i], lr = loop_r[i];
+        const i32 xl = sat(add(send_l[i], add(add(ll, ll), add(ll, ll))));
+        const i32 xr = sat(add(send_r[i], add(add(lr, lr), add(lr, lr))));
+        send_l[i] = xl; send_r[i] = xr;
+        const i32 ml = magnitude(xl), mr = magnitude(xr);
         most_l = ml > most_l ? ml : most_l;
         most_r = mr > most_r ? mr : most_r;
     }
     const u32 shift_l = headroom(most_l), shift_r = headroom(most_r);
-    shifts[state.write >> 6] = static_cast<i32>(shift_l << 16 | shift_r);
+    shifts[write >> 6] = static_cast<i32>(shift_l << 16 | shift_r);
     for (unsigned i = 0; i < opxy::block_frames; ++i)
-        line[state.write + i] = static_cast<i32>(static_cast<u32>(mantissa(send_l[i], shift_l)) << 16 |
-                                                 (static_cast<u32>(mantissa(send_r[i], shift_r)) & 0xffffu));
-    state.hp_l = hp_l; state.hp_r = hp_r; state.lp_l = lp_l; state.lp_r = lp_r;
-    state.peak = peak;
-    state.gain = aim;
-    state.smear_ptr = ptr;
-    state.erode_pos = erode_pos;
-    state.write = now;
-    state.written = state.written + opxy::block_frames > frames ? frames : state.written + opxy::block_frames;
+        line[write + i] = static_cast<i32>(static_cast<u32>(mantissa(send_l[i], shift_l)) << 16 |
+                                           (static_cast<u32>(mantissa(send_r[i], shift_r)) & 0xffffu));
+    state.write = write + opxy::block_frames == frames ? 0 : write + opxy::block_frames;
+    state.written = written + opxy::block_frames > frames ? frames : written + opxy::block_frames;
     // Dry belongs to the stock source mixer, via machine.json dryParameter.
 }
 }

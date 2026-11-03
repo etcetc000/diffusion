@@ -37,8 +37,9 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
   block up to its own peak before rounding. A quiet send keeps 16 bits of its own level; the plain
   16-bit line truncated the device's quiet sends to a few bits, heard as hiss on the tails (test 15).
   Each block is encoded once, at the end of pass 3; reads never reach the block being written.
-- Layout: the echo line in whole blocks, `(count − 4096) / 65 × 64` frames (124,992 ≈ 2.83 s), then
-  its shift words, then the last 4,096 words for the smear allpasses (§5, 2,048 per channel at
+- Layout: the echo line in whole blocks, `(count − 4096 − 384) / 65 × 64` frames (124,608 ≈ 2.83 s), then
+  its shift words, then 384 words of block scratch (send and loop per channel, a decoded tap span: the
+  device's audio stack is small), then the last 4,096 words for the smear allpasses (§5, 2,048 per channel at
   32 bits). The smear words are zeroed on the first block after `initialize()`.
 - The buffer is **never cleared** and is shared with stock delay/reverb. Track `written` frames since
   `initialize()`; any read position older than `written` returns 0.
@@ -127,7 +128,7 @@ controls and offsets. It also runs on an engine reset, so keep it short.
 ## 7. Sound tests
 
 Test 14: at the defaults a click's third repeat keeps ≥ 70% of its energy within 5 ms of its peak
-(no wash). Test 15: a send at −66 dBFS repeats as the same send at −30 dBFS, scaled: repeats 2–5 differ
+(no wash). Test 16 (golden): eleven fixed scenarios' exact output hashes; a CPU refactor must keep them. Test 15: a send at −66 dBFS repeats as the same send at −30 dBFS, scaled: repeats 2–5 differ
 by ≤ −60 dB (block floating point; the 16-bit line gave −13 dB). Tests 8–10 cover the CHOMPI additions: smear lowers the third repeat's crest factor at high
 feedback; warble retriggers and stays inside its depth; drive at 1.05 keeps the second repeat within
 3 dB (per unit feedback) of 0.9. Test 11: tails die away below 100% (0.9, 0.95, 0.98); 1.0 is marginal by design. Test 12: a 440 Hz repeat holds
