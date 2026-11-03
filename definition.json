@@ -84,11 +84,11 @@
     "bufferBytes": 524288,
     "transport": 1,
     "display": {
-      "stateBytes": 15596,
+      "stateBytes": 16548,
       "stateAlignment": 4,
       "paths": 0,
       "points": 0,
-      "nodes": 468,
+      "nodes": 225,
       "texts": 0,
       "palette": 11
     }

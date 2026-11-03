@@ -24,10 +24,18 @@ const i32 kShortest = 128 << 8;               // Q8 frames
 const u32 kWarbleRoom = 140;                  // frames beyond the longest warble
 
 // Gillet's four input diffusers (Rings/Clouds reverb), each line length + 1 apart.
-const u32 kSmearMask = smear_words - 1;
+const u32 kSmearMask = smear_words / 2 - 1;
 const u32 kSmearBase[4] = {0, 151, 366, 686};
 const u32 kSmearLength[4] = {150, 214, 319, 527};
-const i32 kSmearAmount = 1352914698;  // 0.63 = Chompi's 0.6 × the 1.05 feedback range
+// The smear stays out of a dub echo: none up to 80% feedback, rising to 0.4 at 105%. From 0 (as
+// first built, 0.63 x feedback) it washed every repeat's attack into hiss (test 14).
+const i32 kSmearKnee = 1636178018, kSmearSlope = 1460288881;  // 80% of 1.05; 0.68 (+1 = 1.68 per unit)
+// The four allpasses delay whatever passes them by their lengths less one each (1206 frames). With
+// the smear on, the loop reads the line that much later than the output tap so the repeats stay on
+// the beat; off, it skips them. (As first built, every repeat after the first drifted 27 ms late.)
+const i32 kSmearDelay = 1206 << 8, kLoopShortest = 64 << 8;  // Q8 frames
+// Erosion starts at 85% (it started with the drive knee at 60%).
+const i32 kErodeKnee = 1738439144, kErodeSpan = 409044504;
 
 // HP corner 80 Hz at no feedback to 300 Hz at full; LP 600 Hz × 10^(1.3·tone), 17 steps.
 const i32 kHighpass80 = 24338198, kHighpass300 = 89855360;
@@ -141,11 +149,12 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     }
     i32* const line = buffer.words;
     const u32 frames = buffer.count - smear_words;
-    i32* const smear = buffer.words + frames;
+    i32* const smear_l = buffer.words + frames;
+    i32* const smear_r = smear_l + smear_words / 2;
 
     const i32 feedback = control(parameters[1]), tone = control(parameters[2]);
     if (!state.primed) {
-        for (u32 i = 0; i < smear_words; ++i) smear[i] = 0;  // read only what we wrote
+        for (u32 i = 0; i < smear_words; ++i) smear_l[i] = 0;  // both lines: read only what we wrote
         state.smooth_fb = feedback;
         state.smooth_tone = tone;
         state.gain = kMaximum;
@@ -191,7 +200,8 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     const i32 highpass = kHighpass80 + multiply(fb, kHighpass300 - kHighpass80);
     const i32* lp = kLowpass + (tn >> 27);
     const i32 lowpass = lp[0] + multiply(lp[1] - lp[0], (tn & 0x7ffffff) << 4);
-    const i32 kap = multiply(fb, kSmearAmount);
+    const i32 past = fb > kSmearKnee ? fb - kSmearKnee : 0;
+    const i32 kap = past + multiply(past, kSmearSlope);
     const i32 fb_q30 = multiply(fb, kFeedbackRange);
     // Drive rises from 1 at feedback 0.6 to 2.7 at 1.05. Chompi's output makeup
     // (1 − 0.7·sat(0.4·(drive − 1))) leaves loop gain above 1 below 100% feedback,
@@ -231,8 +241,9 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     const i32 compensation_q30 = (1 << 30) + (multiply(kHighRatio + multiply(fb, kHighRatioFeedback), low_inverse) >> 1);
     const i32 level_plain = multiply(multiply(makeup, fb_q30), compensation_q30);  // Q29, at most 1.58
 
-    // Erosion rises with feedback past 0.6, as drive does: 0 there, 1 at 1.05.
-    const i32 erosion = excess >= 920350134 ? kMaximum : excess * 2 + multiply(excess, kThird);
+    // Erosion rises with feedback past 85%: 0 there, 1 at 105%.
+    const i32 eroding = fb > kErodeKnee ? fb - kErodeKnee : 0;
+    const i32 erosion = eroding >= kErodeSpan ? kMaximum : eroding * 5 + (eroding >> 2);
     if ((state.primed ^= 2) & 2) erode_step(state, erosion);
     const i32 erosion_q15 = erosion >> 16;
     // Keep the loop's average gain: what the eaten stretches lose, the surviving fragments carry,
@@ -251,20 +262,29 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     now = state.write;
     u32 ptr = state.smear_ptr, erode_pos = state.erode_pos;
     for (unsigned i = 0; i < opxy::block_frames; ++i) {
-        const i32 xl = left[i] >> 1, xr = right[i] >> 1;
+        i32 xl = left[i] >> 1, xr = right[i] >> 1;
+        if (kap) {
+            const i32 at = static_cast<i32>(i + 1);
+            const i32 ol = offset_l + ((move_l * at) >> 6) - kSmearDelay, orr = offset_r + ((move_r * at) >> 6) - kSmearDelay;
+            const u32 limit = state.written + i;
+            xl = tap<true>(line, frames, now, limit, ol > kLoopShortest ? ol : kLoopShortest) >> 1;
+            xr = tap<false>(line, frames, now, limit, orr > kLoopShortest ? orr : kLoopShortest) >> 1;
+        }
         hp_l += multiply(xl - hp_l, highpass);
         hp_r += multiply(xr - hp_r, highpass);
         lp_l += multiply(xl - hp_l - lp_l, lowpass);
         lp_r += multiply(xr - hp_r - lp_r, lowpass);
         i32 yl = lp_l, yr = lp_r;
 
-        // Gillet's allpass: acc = x + k·tail; write acc; out = tail − k·acc.
+        // Gillet's allpass: acc = x + k·tail; write acc; out = tail − k·acc. Skipped while off.
         ptr = (ptr - 1) & kSmearMask;
-        for (unsigned d = 0; d < 4; ++d) {
-            const i32 tail = smear[(ptr + kSmearBase[d] + kSmearLength[d] - 1) & kSmearMask];
-            const i32 tl = high(tail), tr = low(tail);
+        for (unsigned d = 0; kap && d < 4; ++d) {
+            const u32 at = (ptr + kSmearBase[d] + kSmearLength[d] - 1) & kSmearMask;
+            const i32 tl = smear_l[at], tr = smear_r[at];
             const i32 al = add(yl, multiply(tl, kap)), ar = add(yr, multiply(tr, kap));
-            smear[(ptr + kSmearBase[d]) & kSmearMask] = pack(al, ar);
+            const u32 head = (ptr + kSmearBase[d]) & kSmearMask;
+            smear_l[head] = al;  // 32-bit: 16-bit storage re-quantised every pass
+            smear_r[head] = ar;
             yl = add(tl, -multiply(al, kap));
             yr = add(tr, -multiply(ar, kap));
         }

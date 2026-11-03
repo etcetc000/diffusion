@@ -91,6 +91,16 @@ void test_timing() {
         if (std::fabs(run.l[i]) > 0.1) first = i;
     std::printf("  timing: first repeat at %u (expect %u)\n", first, kDotted8);
     check(first + 16 >= kDotted8 && first <= kDotted8 + 16, "1 timing");
+    // Later repeats stay on the beat too, smear off (60%) and on (95%).
+    const double amounts[2] = {0.6, 0.95};
+    for (double fb : amounts) {
+        Run loop(fb, 0.0);
+        loop.play(kDotted8 * 3 + 4000, [](unsigned n, int c) { return n == 0 && c == 0 ? 0.9 : 0.0; });
+        unsigned at = 0; double most = 0;
+        for (unsigned i = kDotted8 * 3 - 3000; i < kDotted8 * 3 + 3000; ++i) if (std::fabs(loop.l[i]) > most) { most = std::fabs(loop.l[i]); at = i; }
+        std::printf("  timing: third repeat at %u at feedback %.2f (expect %u)\n", at, fb, kDotted8 * 3);
+        check(at + 48 >= kDotted8 * 3 && at <= kDotted8 * 3 + 48, "1 timing: a later repeat drifts off the beat");
+    }
 }
 
 void test_stale() {
@@ -254,6 +264,30 @@ void test_erosion() {
     check(eaten < whole * 0.7, "13 erosion: no stretches eaten at feedback 1.0");
 }
 
+// Clean repeats: at the defaults (1/8d, 60%, tone 35) a dub echo keeps its attack. A click's third
+// repeat keeps >= 70% of its energy within 5 ms of its peak: Tone's darkening rounds it, but nothing
+// spreads it into a wash (the smear's allpasses spread it over 10-30 ms; a sine can't show this).
+double compact(const std::vector<double>& x, unsigned from, unsigned n) {
+    unsigned at = from; double most = 0, total = 0, near = 0;
+    for (unsigned i = from; i < from + n; ++i) if (std::fabs(x[i]) > most) { most = std::fabs(x[i]); at = i; }
+    for (unsigned i = from; i < from + n; ++i) {
+        total += x[i] * x[i];
+        if (i + 220 >= at && i <= at + 220) near += x[i] * x[i];
+    }
+    return near / total;
+}
+
+void test_clean() {
+    Run run(0.6, 0.35);
+    run.play(kDotted8 * 4, [](unsigned n, int c) { return n == 0 && c == 0 ? 0.9 : 0.0; });
+    const double third = compact(run.l, kDotted8 * 3 - 2000, 6000);
+    Run pushed(1.0, 0.35);
+    pushed.play(kDotted8 * 4, [](unsigned n, int c) { return n == 0 && c == 0 ? 0.9 : 0.0; });
+    std::printf("  clean: click's third repeat within 5 ms of its peak: %.0f%% at 60%%, %.0f%% at 100%%\n",
+                100 * third, 100 * compact(pushed.l, kDotted8 * 3 - 2000, 6000));
+    check(third >= .7, "14 clean: default repeats wash out");
+}
+
 // A steady tone's repeat holds its pitch: warble moves it gently, tempo wobble not at all.
 void test_jitter() {
     const auto sine = [](unsigned n, int) { return 0.5 * std::sin(2 * pi * 440 * n / fs); };
@@ -288,6 +322,7 @@ int main() {
     test_stable();
     test_jitter();
     test_erosion();
+    test_clean();
     if (!failures) std::puts("PASS diffusion sound tests");
     return failures ? 1 : 0;
 }

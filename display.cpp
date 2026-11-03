@@ -13,24 +13,24 @@ using opxy::i32;
 using opxy::u32;
 
 const u32 redraw_budget = 16;
-const i32 pitch_q10 = 13653;  // 480 / 36 px, Q10
-const i32 left_q10 = 6827, top_q10 = 37 * 1024;
-// As Reaction: radius 1 + 4.8c px over the authored r = 3, onto the 11 stock greys.
-const i32 level_scale[16] = {1024, 451, 560, 669, 778, 887, 997, 1106, 1215, 1324, 1434, 1543, 1652, 1761, 1871, 1980};
+const i32 pitch_q10 = 19661;  // 480 / 25 px, Q10
+const i32 left_q10 = 9830, top_q10 = 41165;  // 9 rows centred in y 20..214
+// As Reaction: radius 1 + 4.8c px scaled to the 19.2 px pitch, over the authored r = 4.5.
+const i32 level_scale[16] = {1024, 433, 537, 642, 747, 852, 957, 1062, 1167, 1271, 1376, 1481, 1586, 1691, 1796, 1901};
 const u32 level_shade[16] = {0, 3, 3, 4, 5, 5, 5, 6, 7, 7, 7, 8, 9, 9, 9, 10};
 // Per division (1/32 .. 1/2): the scale in quarters (short echoes fine), and the drift in Q8 dots a
-// second that puts consecutive echoes 6 .. 20 dots apart at 120 BPM (spacing / period). Closer, the
+// second that puts consecutive echoes 4 .. 14 dots apart at 120 BPM (spacing / period). Closer, the
 // echoes blur into one smear at the seam (the concept's 1.5 + 24/sixteenths moved them ~1 dot a period).
-const u32 scale_for[8] = {8, 7, 7, 6, 6, 5, 5, 4};
-const i32 drift_q8[8] = {24576, 19115, 16384, 13653, 12288, 9557, 8192, 5120};
+const u32 scale_for[8] = {12, 11, 10, 9, 9, 8, 7, 6};
+const i32 drift_q8[8] = {17067, 13274, 11378, 9481, 8533, 6637, 5689, 3556};
 
 inline i32 amount15(i32 q31) { return q31 < 0 ? 0 : q31 >> 16; }
 inline opxy::u16 step(opxy::u16 s) { return static_cast<opxy::u16>((s >> 1) ^ (-(s & 1u) & 0xb400u)); }
 inline i32 clip15(i32 x) { return x < 0 ? 0 : x > 32767 ? 32767 : x; }
 
-// Simulation size for a scale in quarters (4..8): 36z x 13z cells, nearest-cell resample.
+// Simulation size for a scale in quarters (6..12): 25z x 9z cells, nearest-cell resample.
 inline void resize(DisplayState& s, u32 zq) {
-    const u32 nx = 9 * zq, ny = (13 * zq + 2) >> 2;
+    const u32 nx = (25 * zq + 2) >> 2, ny = (9 * zq + 2) >> 2;
     if (s.nx) {
         opxy::i16* du = s.u[s.side ^ 1];
         opxy::i16* dv = s.v[s.side ^ 1];
@@ -97,7 +97,7 @@ inline void front(DisplayState& s, i32 tone) {
     const i32 count = 2 + ((tone * 3 + 16384) >> 15);
     const i32 z = static_cast<i32>(s.zq), r = (300 * z) >> 2;  // ~1.2 dots, Q8 cells
     for (i32 n = 0; n < count; ++n) {
-        const i32 cy = (((6 << 8) + 128 + s.wob + ((n * 2 - (count - 1)) * 2560) / count) * z) >> 2;
+        const i32 cy = (((4 << 8) + 128 + s.wob + ((n * 2 - (count - 1)) * 1792) / count) * z) >> 2;
         const i32 cx = (256 * z) >> 2;
         for (i32 y = (cy - r) >> 8; y <= (cy + r) >> 8; ++y) {
             if (y < 0 || y >= static_cast<i32>(s.ny)) continue;

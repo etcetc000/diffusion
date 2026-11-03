@@ -32,8 +32,9 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
 
 ## 3. Buffer
 
-- Pack stereo as two int16 halves per word (left high, right low). The last 2,048 words hold the
-  smear allpasses (§5); the rest is the echo line: 129,024 frames ≈ 2.93 s. The smear words are
+- Pack stereo as two int16 halves per word (left high, right low). The last 4,096 words hold the
+  smear allpasses (§5, 2,048 per channel at 32 bits); the rest is the echo line: 126,976 frames
+  ≈ 2.88 s. The smear words are
   zeroed on the first block after `initialize()`.
 - The buffer is **never cleared** and is shared with stock delay/reverb. Track `written` frames since
   `initialize()`; any read position older than `written` returns 0.
@@ -70,10 +71,15 @@ The loop runs at half scale. Four pieces follow Chase Bliss's CHOMPI firmware
 - HP1: one-pole high-pass, corner 80 Hz at feedback 0 rising to 300 Hz at feedback 1.05, so the
   low end never builds up.
 - LP1: one-pole low-pass, corner `600 × 10^(1.3 × tone)` Hz (600 Hz..12 kHz).
-- **Smear** (`reverb.h` / `fx_engine.h`, Emilie Gillet's Griesinger input diffusers): four stereo
-  allpasses of 150, 214, 319 and 527 frames in one masked power-of-two region with one decrementing
-  write pointer, coefficient `0.6 × feedback`. Each pass through the loop diffuses a repeat further,
-  so a dub echo turns into a wash as it fades.
+- **Smear** (`reverb.h` / `fx_engine.h`, Emilie Gillet's Griesinger input diffusers): four
+  allpasses of 150, 214, 319 and 527 frames per channel.
+  - Each channel has its own masked 2048-word region of full 32-bit samples (16-bit storage
+    re-quantised every pass), with one decrementing write pointer.
+  - **Only when pushed:** none up to 80% feedback, rising to 0.4 at 105%. From 0, as first built,
+    it washed every repeat's attack into hiss on the device (test 14).
+  - Off, the loop skips the allpasses. On, the loop reads the line 1206 frames later than the
+    output tap, cancelling the allpasses' delay. As first built, every repeat after the first
+    drifted 27 ms late (test 1 now checks the third repeat).
 - **Limiter** (`limiter.h`, from stmlib): peak follower with attack 0.05 and release 0.0004 per
   sample; gain = 0.5 FS / peak above 0.5 FS, one reciprocal per block, ramped across the block.
 - **Drive** (`DSPEngine::ApplyFx`): drive rises from 1 at feedback 0.6 to 2.7 at 1.05, with makeup
@@ -90,7 +96,7 @@ The loop runs at half scale. Four pieces follow Chase Bliss's CHOMPI firmware
   glide of up to 1e-4 per sample, then one-pole toward it, then a second fixed one-pole (2 Hz) so the
   pitch never steps. Chompi's own `30 × tone` rate is its full-warble setting and sounded as jitter.
   Shared by both channels, as in Chompi.
-- **Erosion** (rises with Feedback past 0.6, as drive does; 0 there, 1 at 1.05): a 64-cell
+- **Erosion** (rises with Feedback past 85%: 0 there, 1 at 105%): a 64-cell
   Gray-Scott ring (Q15; F .035, k .062, Du .2, Dv .1, as Reaction's living chord) laid over one echo
   period, stepped every other block. Spots seeded at random (6 × erosion a second) eat the
   substrate `u`, and the loop keeps `1 − erosion × (1 − u)` of each stretch, so long tails come
@@ -116,7 +122,8 @@ controls and offsets. It also runs on an engine reset, so keep it short.
 
 ## 7. Sound tests
 
-Tests 8–10 cover the CHOMPI additions: smear lowers the third repeat's crest factor at high
+Test 14: at the defaults a click's third repeat keeps ≥ 70% of its energy within 5 ms of its peak
+(no wash). Tests 8–10 cover the CHOMPI additions: smear lowers the third repeat's crest factor at high
 feedback; warble retriggers and stays inside its depth; drive at 1.05 keeps the second repeat within
 3 dB (per unit feedback) of 0.9. Test 11: tails die away below 100% (0.9, 0.95, 0.98); 1.0 is marginal by design. Test 12: a 440 Hz repeat holds
 within 5 cents with under 1 cent between periods, and ±0.1 BPM tempo wobble moves it under 1 cent.
@@ -153,6 +160,9 @@ pass 02 picked v2, full-bleed.
   - Time: the scale (36z × 13z cells, z 2 → 1 from 1/32 to 1/2), echo spacing and speed.
   - Feedback: kill rate 0.068 → 0.0605 at 60% → 0.055 at 105%, F 0.035. At 0 the echoes die at
     the seam; past 100% the labyrinth eats the carpet.
+- **Grid (device fix):** 25 × 9 dots at a 19.2 px pitch, circles written as matriXY's
+  (`cx="0" cy="0"`). The first build's 468 nodes without `cx`/`cy` drew nothing on the device;
+  every working screen there stays within 256 nodes.
   - Tone: how many spots an echo has, and how far its entry warbles.
   - Dry: how lit the untouched carpet is (levels 8–15).
 - **Feedback caption:** the page writes it in real percent (0–105) through `frame.header[1]`;

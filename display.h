@@ -2,10 +2,11 @@
 #include <opxy/draw.hpp>
 
 namespace diffusion {
-// Reaction's halftone, mirrored: the same 36 x 13 dots on a 13.3 px grid, centred under the stock header.
-const opxy::u32 dots_x = 36, dots_y = 13, dot_count = dots_x * dots_y;
-// Gray-Scott cells: 36z x 13z, z = 1..2 in quarter steps set by Time (short echoes fine).
-const opxy::u32 field_max = 72 * 26;
+// Reaction's halftone, mirrored: the same 25 x 9 dots on a 19.2 px grid, centred under the stock
+// header (within the 256 nodes every working device screen stays inside; 468 drew nothing).
+const opxy::u32 dots_x = 25, dots_y = 9, dot_count = dots_x * dots_y;
+// Gray-Scott cells: 25z x 9z, z = 1.5..3 in quarter steps set by Time (short echoes fine).
+const opxy::u32 field_max = 75 * 27;
 
 // Matches resources.display in definition.json: paths, points, nodes, texts, palette.
 using Frame = opxy::draw::Frame<0, 0, dot_count, 0, 11>;
