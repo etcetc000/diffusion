@@ -3,7 +3,8 @@
 
 namespace diffusion {
 // The buffer's last words hold the smear allpasses (a power of two, Gillet's
-// masked layout); everything before them is the echo line, L/R int16 per word.
+// masked layout). Before them: the echo line (whole 64-frame blocks, a word a frame: 16-bit L/R
+// mantissas), then one shift word per block (block floating point, fx.cpp).
 const opxy::u32 smear_words = 4096;  // two 2048-word lines, left then right, full 32-bit samples
 const opxy::u32 shortest_line = 8192;
 const opxy::u32 erode_cells = 64;  // erosion field: one echo period around a ring

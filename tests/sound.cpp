@@ -288,6 +288,31 @@ void test_clean() {
     check(third >= .7, "14 clean: default repeats wash out");
 }
 
+// A quiet send's repeats are the loud send's, scaled: the line keeps its resolution at any level
+// (the device's sends sit well below full scale). -30 dBFS against -66 dBFS, both below the soft clip.
+void test_quiet() {
+    const auto burst = [](double level) {
+        return [level](unsigned n, int c) {
+            if (n >= 2205) return 0.0;
+            const double t = n / fs, env = std::sin(pi * n / 2205.0);
+            return level * env * (std::sin(2 * pi * (c ? 330 : 220) * t) + 0.5 * std::sin(2 * pi * 1760 * t));
+        };
+    };
+    Run loud(0.6, 0.35), quiet(0.6, 0.35);
+    loud.play(kDotted8 * 6, burst(0.0316));
+    quiet.play(kDotted8 * 6, burst(0.0316 / 64));
+    double signal = 0, error = 0;
+    for (unsigned i = kDotted8 * 2 - 2000; i < kDotted8 * 6 - 64; ++i)
+        for (int c = 0; c < 2; ++c) {
+            const double a = c ? loud.r[i] : loud.l[i], b = 64 * (c ? quiet.r[i] : quiet.l[i]);
+            signal += a * a;
+            error += (a - b) * (a - b);
+        }
+    const double db = 10 * std::log10(error / signal);
+    std::printf("  quiet send: repeats 2-5 at -66 dBFS differ from -30 dBFS (scaled) by %.1f dB\n", db);
+    check(db <= -60, "15 quiet: a quiet send's repeats are grainier than a loud one's");
+}
+
 // A steady tone's repeat holds its pitch: warble moves it gently, tempo wobble not at all.
 void test_jitter() {
     const auto sine = [](unsigned n, int) { return 0.5 * std::sin(2 * pi * 440 * n / fs); };
@@ -323,6 +348,7 @@ int main() {
     test_jitter();
     test_erosion();
     test_clean();
+    test_quiet();
     if (!failures) std::puts("PASS diffusion sound tests");
     return failures ? 1 : 0;
 }

@@ -70,27 +70,43 @@ i32 magnitude(i32 x) { return x < 0 ? (x == -kMaximum - 1 ? kMaximum : -x) : x; 
 // x − x³/3 on a ±1 value: unity for small signals, 2/3 at the rails.
 i32 sat(i32 x) { return x - multiply(multiply(multiply(x, x), x), kThird); }
 
-// Words pack left in the high half, right in the low half.
+// The echo line is block floating point: each word packs a 16-bit left mantissa (high half) and
+// right mantissa (low half), and each 64-frame block has a shift word (left << 16 | right), so a
+// quiet send keeps 16 bits of its own level. Plain 16-bit words truncated quiet tails to ~10 bits,
+// heard as hiss on the device (test 15).
 i32 high(i32 word) { return static_cast<i32>(static_cast<u32>(word) & 0xffff0000u); }
 i32 low(i32 word) { return static_cast<i32>(static_cast<u32>(word) << 16); }
-i32 pack(i32 l, i32 r) {
-    return static_cast<i32>((static_cast<u32>(l) & 0xffff0000u) | (static_cast<u32>(r) >> 16));
+
+// The left shift (0..15) that brings a block's peak magnitude up under full scale.
+u32 headroom(i32 peak) {
+    u32 shift = 0;
+    while (shift < 15 && peak < (1 << (30 - shift))) ++shift;
+    return shift;
+}
+// x scaled up by 2^shift (|x| << shift fits), rounded to 16 bits.
+i32 mantissa(i32 x, u32 shift) {
+    const i32 y = x * (1 << shift);
+    const i32 m = (y >> 16) + ((y >> 15) & 1);
+    return m > 32767 ? 32767 : m;
 }
 
-// The word `age` frames before `now`, or 0 where nothing was written since initialize.
-inline i32 frame(const i32* line, u32 frames, u32 now, u32 age, u32 limit) {
+// One channel `age` frames before `now`, Q31, or 0 where nothing was written since initialize.
+template <bool left>
+inline i32 frame(const i32* line, const i32* shifts, u32 frames, u32 now, u32 age, u32 limit) {
     if (age > limit) return 0;
-    return line[now >= age ? now - age : now + frames - age];
+    const u32 at = now >= age ? now - age : now + frames - age;
+    const u32 shift = static_cast<u32>(shifts[at >> 6]);
+    return left ? high(line[at]) >> (shift >> 16) : low(line[at]) >> (shift & 15);
 }
 
 // A channel `offset` (Q8 frames) back, between its two nearest frames.
 template <bool left>
-inline i32 tap(const i32* line, u32 frames, u32 now, u32 limit, i32 offset) {
+inline i32 tap(const i32* line, const i32* shifts, u32 frames, u32 now, u32 limit, i32 offset) {
     const u32 whole = static_cast<u32>(offset) >> 8;
     const i32 part = offset & 255;
-    const i32 w0 = frame(line, frames, now, whole, limit), w1 = frame(line, frames, now, whole + 1, limit);
-    const i32 a = (left ? high(w0) : low(w0)) >> 16, b = (left ? high(w1) : low(w1)) >> 16;
-    return (a + (((b - a) * part) >> 8)) * 65536;
+    const i32 a = frame<left>(line, shifts, frames, now, whole, limit);
+    const i32 b = frame<left>(line, shifts, frames, now, whole + 1, limit);
+    return ((a >> 1) + multiply((b >> 1) - (a >> 1), part << 23)) * 2;  // in halves: b − a can pass full scale
 }
 
 // threshold / peak in Q31 above the threshold, else unity.
@@ -148,8 +164,10 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
         return;
     }
     i32* const line = buffer.words;
-    const u32 frames = buffer.count - smear_words;
-    i32* const smear_l = buffer.words + frames;
+    // Line frames (whole blocks, so the write head stays block-aligned), then a shift word a block.
+    const u32 frames = (buffer.count - smear_words) / 65 * 64;
+    i32* const shifts = line + frames;
+    i32* const smear_l = buffer.words + (buffer.count - smear_words);
     i32* const smear_r = smear_l + smear_words / 2;
 
     const i32 feedback = control(parameters[1]), tone = control(parameters[2]);
@@ -214,21 +232,18 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     const i32 aim = limiter_gain(state.peak);
     const i32 gain_step = (aim - state.gain) >> 6;
 
-    // Pass 1: stash the send input where this block writes; reads never reach it (≥ 128 frames back).
-    u32 now = state.write;
-    for (unsigned i = 0; i < opxy::block_frames; ++i) {
-        line[now] = pack(left[i], right[i]);
-        now = now + 1 == frames ? 0 : now + 1;
-    }
+    // Pass 1: keep the send input; this block's line words are written at the end of pass 3.
+    i32 send_l[opxy::block_frames], send_r[opxy::block_frames];
+    for (unsigned i = 0; i < opxy::block_frames; ++i) { send_l[i] = left[i]; send_r[i] = right[i]; }
 
-    // Pass 2: the repeats, which are also the output.
-    now = state.write;
+    // Pass 2: the repeats, which are also the output. Reads stay ≥ 64 frames back, before this block.
+    u32 now = state.write;
     const i32 offset_l = state.offset_l, offset_r = state.offset_r;
     for (unsigned i = 0; i < opxy::block_frames; ++i) {
         const u32 limit = state.written + i;
         const i32 at = static_cast<i32>(i + 1);
-        left[i] = tap<true>(line, frames, now, limit, offset_l + ((move_l * at) >> 6));
-        right[i] = tap<false>(line, frames, now, limit, offset_r + ((move_r * at) >> 6));
+        left[i] = tap<true>(line, shifts, frames, now, limit, offset_l + ((move_l * at) >> 6));
+        right[i] = tap<false>(line, shifts, frames, now, limit, offset_r + ((move_r * at) >> 6));
         now = now + 1 == frames ? 0 : now + 1;
     }
     state.offset_l = end_l;
@@ -267,8 +282,8 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
             const i32 at = static_cast<i32>(i + 1);
             const i32 ol = offset_l + ((move_l * at) >> 6) - kSmearDelay, orr = offset_r + ((move_r * at) >> 6) - kSmearDelay;
             const u32 limit = state.written + i;
-            xl = tap<true>(line, frames, now, limit, ol > kLoopShortest ? ol : kLoopShortest) >> 1;
-            xr = tap<false>(line, frames, now, limit, orr > kLoopShortest ? orr : kLoopShortest) >> 1;
+            xl = tap<true>(line, shifts, frames, now, limit, ol > kLoopShortest ? ol : kLoopShortest) >> 1;
+            xr = tap<false>(line, shifts, frames, now, limit, orr > kLoopShortest ? orr : kLoopShortest) >> 1;
         }
         hp_l += multiply(xl - hp_l, highpass);
         hp_r += multiply(xr - hp_r, highpass);
@@ -302,11 +317,22 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
         const i32 u = u0 + (((u1 - u0) * static_cast<i32>((erode_pos >> 9) & 0x7fff)) >> 15);
         const i32 keep = (32767 - ((erosion_q15 * (32767 - u)) >> 15)) * 65536;
         const i32 ll = multiply(multiply(sat(dl), level), keep), lr = multiply(multiply(sat(dr), level), keep);
-        const i32 in = line[now];
-        line[now] = pack(sat(add(high(in), add(add(ll, ll), add(ll, ll)))),
-                         sat(add(low(in), add(add(lr, lr), add(lr, lr)))));
+        send_l[i] = sat(add(send_l[i], add(add(ll, ll), add(ll, ll))));
+        send_r[i] = sat(add(send_r[i], add(add(lr, lr), add(lr, lr))));
         now = now + 1 == frames ? 0 : now + 1;
     }
+    // This block into the line: per channel, scaled up to its own peak and rounded to 16 bits.
+    i32 most_l = 0, most_r = 0;
+    for (unsigned i = 0; i < opxy::block_frames; ++i) {
+        const i32 ml = magnitude(send_l[i]), mr = magnitude(send_r[i]);
+        most_l = ml > most_l ? ml : most_l;
+        most_r = mr > most_r ? mr : most_r;
+    }
+    const u32 shift_l = headroom(most_l), shift_r = headroom(most_r);
+    shifts[state.write >> 6] = static_cast<i32>(shift_l << 16 | shift_r);
+    for (unsigned i = 0; i < opxy::block_frames; ++i)
+        line[state.write + i] = static_cast<i32>(static_cast<u32>(mantissa(send_l[i], shift_l)) << 16 |
+                                                 (static_cast<u32>(mantissa(send_r[i], shift_r)) & 0xffffu));
     state.hp_l = hp_l; state.hp_r = hp_r; state.lp_l = lp_l; state.lp_r = lp_r;
     state.peak = peak;
     state.gain = aim;
