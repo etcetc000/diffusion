@@ -135,3 +135,29 @@ within 5 cents with under 1 cent between periods, and ±0.1 BPM tempo wobble mov
 
 Native compile check (needs the pinned Blackfin tools):
 `python open-xy/sdk.py compile --machine diffusion --out <outside-the-repo>/diffusion-module`
+
+## 8. Send page
+
+Designed with operator-design (`Code/operator-design/screens/diffusion/`): subject pass 01 picked v3,
+the mirror of Reaction's screen (the owner's brief: the two screens mirror each other), and frames
+pass 02 picked v2, full-bleed.
+
+- **The halftone:** Reaction's 36 × 13 grid, 16 dot sizes and stock greys, under the stock
+  four-control header, and inverted. A lit carpet of dots in which a Gray-Scott mould eats dark
+  channels. Panel from `tools/make_panel.py`; 14 rows overran the 64 KiB artwork cap.
+- **Echoes:** once per echo period (the division at an assumed 120 BPM; the page sees no tempo), a
+  column of 2–5 round mould spots enters at the left edge, centred on a warbling height. The field
+  drifts right so consecutive echoes sit 6–20 dots apart by division; closer, they blur into one
+  smear. The leftover part of a cell is drawn at its in-between position, so the drift never hops.
+- **Controls:**
+  - Time: the scale (36z × 13z cells, z 2 → 1 from 1/32 to 1/2), echo spacing and speed.
+  - Feedback: kill rate 0.068 → 0.0605 at 60% → 0.055 at 105%, F 0.035. At 0 the echoes die at
+    the seam; past 100% the labyrinth eats the carpet.
+  - Tone: how many spots an echo has, and how far its entry warbles.
+  - Dry: how lit the untouched carpet is (levels 8–15).
+- **Feedback caption:** the page writes it in real percent (0–105) through `frame.header[1]`;
+  the stock value topped out at 100.
+- **Motion:** the page keeps moving with nothing playing. That's the owner's choice over the
+  operator-design "idle is still" rule. At most 16 dots redraw a frame, largest change first.
+  `tests/display.cpp` checks valid frames, ≤ 16 a frame at 1/8d, 1/32 at 105% and 1/2, that the
+  carpet keeps moving, and the caption.

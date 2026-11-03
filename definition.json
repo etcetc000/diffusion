@@ -82,6 +82,15 @@
   },
   "resources": {
     "bufferBytes": 524288,
-    "transport": 1
+    "transport": 1,
+    "display": {
+      "stateBytes": 15596,
+      "stateAlignment": 4,
+      "paths": 0,
+      "points": 0,
+      "nodes": 468,
+      "texts": 0,
+      "palette": 11
+    }
   }
 }
