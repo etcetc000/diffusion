@@ -6,6 +6,7 @@ namespace diffusion {
 // masked layout); everything before them is the echo line, L/R int16 per word.
 const opxy::u32 smear_words = 2048;
 const opxy::u32 shortest_line = 8192;
+const opxy::u32 erode_cells = 64;  // erosion field: one echo period around a ring
 
 // At most opxy::effect_buffered_state_bytes; storage starts zeroed and is never destroyed.
 struct State {
@@ -18,7 +19,9 @@ struct State {
     opxy::i32 hp_l, hp_r, lp_l, lp_r;   // loop filters
     opxy::i32 peak, gain;               // loop limiter, Q31
     opxy::i32 smooth_fb, smooth_tone;   // Q31
-    opxy::u32 primed;                   // smear cleared, controls and offsets set
+    opxy::u32 erode_pos;                // where the write head sits on the erosion ring, Q24 cells
+    opxy::i16 erode_u[erode_cells], erode_v[erode_cells];  // erosion field, Q15
+    opxy::u32 primed;                   // smear cleared, controls and offsets set; bit 1 steps erosion
 };
 void initialize(State& state);
 void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport,

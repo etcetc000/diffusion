@@ -93,6 +93,39 @@ i32 limiter_gain(i32 peak) {
 }
 
 u32 next(u32 seed) { return seed * 1103515245u + 12345u; }  // Warble.h's generator
+
+// Erosion: a 64-cell Gray-Scott ring laid over one echo period. Spots seeded at random eat the
+// substrate u, and the loop loses those stretches of each repeat, so long tails come back in
+// drifting fragments like mould on tape. F .035, k .062, Du .2, Dv .1 (as Reaction's living
+// chord), stepped every other block; re-seeding 6 × erosion a second eats ~24% at full
+// (numpy prototype).
+const i32 kErodeChance = 37398355;  // 6 a second × 2 blocks / 689, Q31, times erosion
+
+void erode_step(State& state, i32 erosion) {
+    state.seed = next(state.seed);
+    if (static_cast<i32>(state.seed >> 1) < multiply(erosion, kErodeChance)) {
+        state.seed = next(state.seed);
+        const u32 c = (state.seed >> 20) & (erode_cells - 1), d = (c + 1) & (erode_cells - 1);
+        state.erode_v[c] = state.erode_v[d] = 26214;
+        if (state.erode_u[c] > 13107) state.erode_u[c] = 13107;
+        if (state.erode_u[d] > 13107) state.erode_u[d] = 13107;
+    }
+    const i32 F = 1147, Fk = 1147 + 2032, Du = 6554, Dv = 3277;
+    const i32 first_u = state.erode_u[0], first_v = state.erode_v[0];
+    i32 left_u = state.erode_u[erode_cells - 1], left_v = state.erode_v[erode_cells - 1];
+    for (u32 c = 0; c < erode_cells; ++c) {
+        const i32 cu = state.erode_u[c], cv = state.erode_v[c];
+        const i32 ru = c + 1 < erode_cells ? state.erode_u[c + 1] : first_u;
+        const i32 rv = c + 1 < erode_cells ? state.erode_v[c + 1] : first_v;
+        const i32 uvv = (((cu * cv) >> 15) * cv) >> 15;
+        const i32 nu = cu + ((Du * (left_u + ru - 2 * cu)) >> 15) - uvv + ((F * (32768 - cu)) >> 15);
+        const i32 nv = cv + ((Dv * (left_v + rv - 2 * cv)) >> 15) + uvv - ((Fk * cv) >> 15);
+        state.erode_u[c] = static_cast<opxy::i16>(nu < 0 ? 0 : nu > 32767 ? 32767 : nu);
+        state.erode_v[c] = static_cast<opxy::i16>(nv < 0 ? 0 : nv > 32767 ? 32767 : nv);
+        left_u = cu;
+        left_v = cv;
+    }
+}
 }
 
 void initialize(State& state) {
@@ -117,12 +150,13 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
         state.smooth_tone = tone;
         state.gain = kMaximum;
         state.seed = 1;
+        for (u32 c = 0; c < erode_cells; ++c) state.erode_u[c] = 32767;
     }
     state.smooth_fb += (feedback - state.smooth_fb) >> 2;
     state.smooth_tone += (tone - state.smooth_tone) >> 2;
     const i32 fb = state.smooth_fb, tn = state.smooth_tone;
 
-    // Time: the division at the tempo (the block's divide), slewed ≤ 16 frames a block
+    // Time: the division at the tempo (a divide per block), slewed ≤ 16 frames a block
     // for a tape-style throw. Right reads 4/3 as far for a dub offset.
     const u32 bpm = transport.bpm_x10 ? transport.bpm_x10 : kNoTempo;
     const u32 sixteenths = opxy::division_sixteenths[opxy::division(parameters[0])];
@@ -151,7 +185,7 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     // Each block's whole move, spread exactly over its 64 samples (pass 2): a per-sample step in
     // whole Q8 units rounded slow warble to bursts of a 1/256-frame slope, ~7 cents of jitter.
     const i32 move_l = end_l - state.offset_l, move_r = end_r - state.offset_r;
-    state.primed = 1;
+    state.primed |= 1;
 
     // Loop coefficients, per block.
     const i32 highpass = kHighpass80 + multiply(fb, kHighpass300 - kHighpass80);
@@ -164,9 +198,9 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     // so the loop uses 1/drive: unity for small signals, saturation only on peaks.
     const i32 excess = fb > kDriveKnee ? fb - kDriveKnee : 0;
     const i32 drive_q28 = (1 << 28) + (excess >> 1);
-    const u32 inverse = (0x80000000u / static_cast<u32>(drive_q28 >> 13)) << 15;  // the block's third divide
+    const u32 inverse = (0x80000000u / static_cast<u32>(drive_q28 >> 13)) << 15;  // a divide per block
     const i32 makeup = inverse > static_cast<u32>(kMaximum) ? kMaximum : static_cast<i32>(inverse);
-    // Limiter gain toward threshold / peak (the block's second divide), ramped.
+    // Limiter gain toward threshold / peak (a divide per block), ramped.
     const i32 aim = limiter_gain(state.peak);
     const i32 gain_step = (aim - state.gain) >> 6;
 
@@ -195,11 +229,27 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     const i32* li = kLowInverse + (tn >> 27);
     const i32 low_inverse = li[0] + multiply(li[1] - li[0], (tn & 0x7ffffff) << 4);
     const i32 compensation_q30 = (1 << 30) + (multiply(kHighRatio + multiply(fb, kHighRatioFeedback), low_inverse) >> 1);
-    const i32 level = multiply(multiply(makeup, fb_q30), compensation_q30);  // Q29, at most 1.58
+    const i32 level_plain = multiply(multiply(makeup, fb_q30), compensation_q30);  // Q29, at most 1.58
+
+    // Erosion rises with feedback past 0.6, as drive does: 0 there, 1 at 1.05.
+    const i32 erosion = excess >= 920350134 ? kMaximum : excess * 2 + multiply(excess, kThird);
+    if ((state.primed ^= 2) & 2) erode_step(state, erosion);
+    const i32 erosion_q15 = erosion >> 16;
+    // Keep the loop's average gain: what the eaten stretches lose, the surviving fragments carry,
+    // so Feedback still means loop gain and a 105% throw still runs away (a divide per block).
+    i32 mean_u = 0;
+    for (u32 c = 0; c < erode_cells; ++c) mean_u += state.erode_u[c];
+    mean_u >>= 6;
+    const u32 mean_keep = static_cast<u32>(32767 - ((erosion_q15 * (32767 - mean_u)) >> 15));
+    const i32 renorm_q30 = static_cast<i32>((0x40000000u / mean_keep) << 15);
+    // The ring spans one echo period at the current time: one divide a block.
+    const u32 period = static_cast<u32>(state.time >> 8);
+    const u32 erode_step_q24 = (erode_cells << 24) / (period ? period : 1);
+    const i32 level = multiply(level_plain, renorm_q30) * 2;  // Q29, at most ~2.1
     i32 hp_l = state.hp_l, hp_r = state.hp_r, lp_l = state.lp_l, lp_r = state.lp_r;
     i32 peak = state.peak, gain = state.gain;
     now = state.write;
-    u32 ptr = state.smear_ptr;
+    u32 ptr = state.smear_ptr, erode_pos = state.erode_pos;
     for (unsigned i = 0; i < opxy::block_frames; ++i) {
         const i32 xl = left[i] >> 1, xr = right[i] >> 1;
         hp_l += multiply(xl - hp_l, highpass);
@@ -225,7 +275,13 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
         // Half scale × gain × drive/8 → ±1 at 2^27, then back to Q31 for the soft clip.
         const i32 dl = clamp(multiply(multiply(yl, gain), drive_q28), (1 << 27) - 1) * 16;
         const i32 dr = clamp(multiply(multiply(yr, gain), drive_q28), (1 << 27) - 1) * 16;
-        const i32 ll = multiply(sat(dl), level), lr = multiply(sat(dr), level);
+        // Erosion: this stretch of the period keeps 1 − erosion·(1 − u) of the loop.
+        erode_pos = (erode_pos + erode_step_q24) & ((erode_cells << 24) - 1);
+        const u32 cell = erode_pos >> 24;
+        const i32 u0 = state.erode_u[cell], u1 = state.erode_u[(cell + 1) & (erode_cells - 1)];
+        const i32 u = u0 + (((u1 - u0) * static_cast<i32>((erode_pos >> 9) & 0x7fff)) >> 15);
+        const i32 keep = (32767 - ((erosion_q15 * (32767 - u)) >> 15)) * 65536;
+        const i32 ll = multiply(multiply(sat(dl), level), keep), lr = multiply(multiply(sat(dr), level), keep);
         const i32 in = line[now];
         line[now] = pack(sat(add(high(in), add(add(ll, ll), add(ll, ll)))),
                          sat(add(low(in), add(add(lr, lr), add(lr, lr)))));
@@ -235,6 +291,7 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     state.peak = peak;
     state.gain = aim;
     state.smear_ptr = ptr;
+    state.erode_pos = erode_pos;
     state.write = now;
     state.written = state.written + opxy::block_frames > frames ? frames : state.written + opxy::block_frames;
     // Dry belongs to the stock source mixer, via machine.json dryParameter.

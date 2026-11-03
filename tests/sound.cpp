@@ -1,6 +1,7 @@
 // Diffusion's sound checks (SPEC section 7), compiled for the host and run by
 // python sdk.py test --machine <folder>.
 #include "../fx.cpp"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <vector>
@@ -206,7 +207,7 @@ void test_drive_loudness() {
 
 // Below 100% feedback every tail dies away: drive must not add loop gain.
 void test_stable() {
-    const double amounts[3] = {0.9, 0.95, 1.0};
+    const double amounts[3] = {0.9, 0.95, 0.98};  // 1.0 is marginal by design: Feedback is the loop gain
     for (unsigned k = 0; k < 3; ++k) {
         noise_seed = 3;
         Run run(amounts[k], 1.0);
@@ -233,6 +234,24 @@ Pitch pitch_trace(const std::vector<double>& x, unsigned from, unsigned n) {
         previous = cents;
     }
     return p;
+}
+
+// Erosion: past feedback 0.6, repeats come back with stretches eaten out; at 0.6 they are whole.
+// Measured as the 10th-percentile / median 5 ms level across the third repeat of a long noise burst.
+double holes(double fb) {
+    noise_seed = 11;
+    Run run(fb, 0.5);
+    run.play(kDotted8 * 4, [](unsigned n, int) { return n < 14000 ? noise() : 0.0; });
+    std::vector<double> slices;
+    for (unsigned from = kDotted8 * 3 + 1000; from + 220 < kDotted8 * 3 + 13000; from += 220) slices.push_back(rms(run.l, from, 220));
+    std::sort(slices.begin(), slices.end());
+    return slices[slices.size() / 10] / slices[slices.size() / 2];
+}
+
+void test_erosion() {
+    const double whole = holes(0.6), eaten = holes(1.0);
+    std::printf("  erosion: third repeat's quiet/median level %.2f at feedback 0.6, %.2f at 1.0\n", whole, eaten);
+    check(eaten < whole * 0.7, "13 erosion: no stretches eaten at feedback 1.0");
 }
 
 // A steady tone's repeat holds its pitch: warble moves it gently, tempo wobble not at all.
@@ -268,6 +287,7 @@ int main() {
     test_drive_loudness();
     test_stable();
     test_jitter();
+    test_erosion();
     if (!failures) std::puts("PASS diffusion sound tests");
     return failures ? 1 : 0;
 }

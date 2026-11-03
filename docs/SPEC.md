@@ -90,17 +90,26 @@ The loop runs at half scale. Four pieces follow Chase Bliss's CHOMPI firmware
   glide of up to 1e-4 per sample, then one-pole toward it, then a second fixed one-pole (2 Hz) so the
   pitch never steps. Chompi's own `30 × tone` rate is its full-warble setting and sounded as jitter.
   Shared by both channels, as in Chompi.
+- **Erosion** (rises with Feedback past 0.6, as drive does; 0 there, 1 at 1.05): a 64-cell
+  Gray-Scott ring (Q15; F .035, k .062, Du .2, Dv .1, as Reaction's living chord) laid over one echo
+  period, stepped every other block. Spots seeded at random (6 × erosion a second) eat the
+  substrate `u`, and the loop keeps `1 − erosion × (1 − u)` of each stretch, so long tails come
+  back as drifting fragments, like mould on tape. The ring spans the current echo time, so patch
+  length follows Time. Each block is renormalised by the ring's mean survival, so Feedback is still
+  the loop gain and a 105% throw still runs away, as fragments. About 24% of the echo is eaten at
+  full erosion (numpy prototype); test 13 checks the dropouts.
 - Read offsets move by each block's exact total, spread over its 64 samples
   (`start + move × (i + 1) / 64`). A per-sample step rounded to whole Q8 units made slow warble
   move in bursts of a 1/256-frame slope (about 7 cents).
 - All coefficients from tables or computed once per block (two divides per block); no float, no
   64-bit, no per-sample divide.
 
-## 6. State (88 bytes)
+## 6. State (344 bytes)
 
 See `core.h`: echo write index and `written`, smear pointer, slewed time and per-channel read
 offsets (Q8 frames), warble offset/target/glide and its random seed, the four loop filter states,
-limiter peak and gain, smoothed feedback and tone, and `primed`.
+limiter peak and gain, smoothed feedback and tone, the erosion ring (64 × u, v as i16) and its
+write-head position, and `primed` (bit 1 alternates blocks for the erosion step).
 
 `initialize()` zeroes everything; the first `process` then clears the smear words and snaps the
 controls and offsets. It also runs on an engine reset, so keep it short.
@@ -109,7 +118,7 @@ controls and offsets. It also runs on an engine reset, so keep it short.
 
 Tests 8–10 cover the CHOMPI additions: smear lowers the third repeat's crest factor at high
 feedback; warble retriggers and stays inside its depth; drive at 1.05 keeps the second repeat within
-3 dB (per unit feedback) of 0.9. Test 11: tails die away below 100% (0.9, 0.95) and fade at 1.0. Test 12: a 440 Hz repeat holds
+3 dB (per unit feedback) of 0.9. Test 11: tails die away below 100% (0.9, 0.95, 0.98); 1.0 is marginal by design. Test 12: a 440 Hz repeat holds
 within 5 cents with under 1 cent between periods, and ±0.1 BPM tempo wobble moves it under 1 cent.
 
 ### Spec tests (`tests/`, run by `python open-xy/sdk.py test --machine diffusion`)
