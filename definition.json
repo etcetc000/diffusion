@@ -37,9 +37,9 @@
       "display": "percent"
     },
     {
-      "id": "dry",
-      "label": "Dry",
-      "default": 1,
+      "id": "mould",
+      "label": "Mould",
+      "default": 0.35,
       "mapping": {
         "kind": "linear",
         "minimum": 0,
@@ -53,31 +53,31 @@
       "time": 0.6875,
       "feedback": 0.5714,
       "tone": 0.35,
-      "dry": 1
+      "mould": 0.25
     },
     "Wash": {
       "time": 0.8125,
       "feedback": 0.8571,
       "tone": 0.6,
-      "dry": 1
+      "mould": 0.6
     },
     "Throw": {
       "time": 0.6875,
       "feedback": 1.0,
       "tone": 0.5,
-      "dry": 1
+      "mould": 0.8
     },
     "Moss": {
       "time": 0.9375,
       "feedback": 0.9048,
       "tone": 0.2,
-      "dry": 1
+      "mould": 0.7
     },
     "Tight": {
       "time": 0.3125,
       "feedback": 0.3333,
       "tone": 0.7,
-      "dry": 1
+      "mould": 0.1
     }
   },
   "resources": {

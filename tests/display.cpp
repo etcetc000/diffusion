@@ -16,7 +16,7 @@ void check(bool ok, const char* what) {
 opxy::i32 q31(double x) { return x >= 1 ? 0x7fffffff : static_cast<opxy::i32>(x * 2147483647.0); }
 
 struct Run { double average; u32 peak; bool valid; char caption[8]; };
-Run run(double time, double feedback, double tone, double dry, double seconds) {
+Run run(double time, double feedback, double tone, double mould, double seconds) {
     static diffusion::DisplayState state;
     static diffusion::Frame frame, previous;
     std::memset(&state, 0, sizeof state);
@@ -24,7 +24,7 @@ Run run(double time, double feedback, double tone, double dry, double seconds) {
     diffusion::display_reset(state);
     opxy::draw::Input in;
     std::memset(&in, 0, sizeof in);
-    in.slots[0] = q31(time); in.slots[1] = q31(feedback); in.slots[2] = q31(tone); in.slots[3] = q31(dry);
+    in.slots[0] = q31(time); in.slots[1] = q31(feedback); in.slots[2] = q31(tone); in.slots[3] = q31(mould);
     for (u32 i = 0; i < 4; ++i) { in.parameters[i] = in.slots[i]; in.shown[i] = static_cast<opxy::u8>(i); }
     in.track = 14;
     in.elapsed = 34;  // 1/30 s, Q10

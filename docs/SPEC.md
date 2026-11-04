@@ -15,9 +15,10 @@ Effects have no browser preview: verify with host sound tests, then on hardware.
 | 0 | time | linear 0..1, `division` | 0.6875 (1/8 dotted) | note length via `opxy::division` |
 | 1 | feedback | linear 0..1.05, percent | 0.60 | repeat level, up to 105 % |
 | 2 | tone | linear 0..1, percent | 0.35 | loop darkness ↔ brightness + wow depth |
-| 3 | dry | linear 0..1, percent | 1.0 | `dryParameter` for the stock mixer |
+| 3 | mould | linear 0..1, percent | 0.35 | how experimental: the mould ring's seeding and depth (§5a) |
 
-`machine.json` already declares `"dryParameter": "dry"`. `process` writes **only the wet return**.
+`machine.json` declares no `dryParameter` (2026-11-03: Dry became Mould), so the stock mixer keeps the
+dry signal at full. `process` writes **only the wet return**.
 
 ## 2. Resources and signature
 
@@ -115,6 +116,28 @@ The loop runs at half scale. Four pieces follow Chase Bliss's CHOMPI firmware
 - All coefficients from tables or computed once per block (two divides per block); no float, no
   64-bit, no per-sample divide.
 
+## 5a. The mould (2026-11-03, supersedes the Feedback knees above)
+
+The CHOMPI effects no longer wait for Feedback knees. A **40-cell Gray-Scott ring** (Q15; F .035, k .062,
+Du .2, Dv .1), kept in the buffer's scratch area, has 8 cells for each of five effects: **warble, smear,
+drive, resonance, erosion**. It steps every other block (every fourth from 1/4 up); spots are seeded at
+random at up to ~7 a second × Mould. Each effect's **activity** is its cells' mean v (×3, smoothed over
+~90 ms), and its **share** = Mould × activity. Spots grow, wander, split and die, so the effects swell and
+fade in turn. At Mould 0 the ring is never seeded: only the floors play (a gentle, never quite clean echo).
+
+- **Warble:** depth × (0.3 + 1.2 × share).
+- **Smear:** allpass strength 0.4 × share; on above a 20% share, off below 10% (hysteresis). It now runs
+  first in the loop (it and the filters are linear); on, the loop reads 1206 frames later; switching
+  crossfades across one block.
+- **Drive:** 1 + 1.7 × (0.1 + 0.9 × share), with 1/drive makeup (unity for small signals).
+- **Resonance:** the loop low-pass is a TPT state-variable filter (as Reaction's), corner by Tone,
+  Q from .71 to 4 by share × (1 − Tone) (none at Tone 1, where the echo couldn't carry the peak). Its
+  input is scaled by 1/peak and halved, so resonance shapes the repeats without adding loop gain.
+- **Erosion:** amount = share from 5% (the old 64-cell eating ring, unchanged).
+- **Compensation:** a 17 × 5 × 5 table (tone × feedback × Q) of 1 / the loop's peak gain (high-pass ×
+  resonant low-pass × 1/peak), so Feedback is the loop gain at its peak: tails decay below 100%, and a 105%
+  throw runs away (bounded) at every Tone and Mould.
+
 ## 6. State (344 bytes)
 
 See `core.h`: echo write index and `written`, smear pointer, slewed time and per-channel read
@@ -127,8 +150,10 @@ controls and offsets. It also runs on an engine reset, so keep it short.
 
 ## 7. Sound tests
 
-Test 14: at the defaults a click's third repeat keeps ≥ 70% of its energy within 5 ms of its peak
-(no wash). Test 16 (golden): eleven fixed scenarios' exact output hashes; a CPU refactor must keep them. Test 15: a send at −66 dBFS repeats as the same send at −30 dBFS, scaled: repeats 2–5 differ
+Test 14: at Mould 0 a click's third repeat keeps ≥ 70% of its energy within 5 ms of its peak
+(clean-ish). Test 8 (mould): at Mould 1 every effect has its turn within 30 s; at Mould 0 none stirs.
+Test 10: repeats at Mould 1 within 4 dB of Mould 0. Test 13: erosion eats stretches at Mould 1, not at 0.
+Test 1 measures a repeat's onset (the resonant low-pass rounds a click's peak ~1 ms late). Test 16 (golden): eleven fixed scenarios' exact output hashes; a CPU refactor must keep them. Test 15: a send at −66 dBFS repeats as the same send at −30 dBFS, scaled: repeats 2–5 differ
 by ≤ −60 dB (block floating point; the 16-bit line gave −13 dB). Tests 8–10 cover the CHOMPI additions: smear lowers the third repeat's crest factor at high
 feedback; warble retriggers and stays inside its depth; drive at 1.05 keeps the second repeat within
 3 dB (per unit feedback) of 0.9. Test 11: tails die away below 100% (0.9, 0.95, 0.98); 1.0 is marginal by design. Test 12: a 440 Hz repeat holds

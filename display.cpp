@@ -114,6 +114,21 @@ inline void front(DisplayState& s, i32 tone) {
 
 // A dot's level 0..15: the inverted field (the carpet lit where no mould is), sampled bilinearly at
 // the dot's centre minus the drift not yet shifted, scaled by Dry.
+// A round mould spot (about 0.8 dots) at a cell position, Q8 cells.
+inline void spot(DisplayState& s, i32 cx, i32 cy) {
+    const i32 r = (205 * static_cast<i32>(s.zq)) >> 2;
+    for (i32 y = (cy - r) >> 8; y <= (cy + r) >> 8; ++y) {
+        if (y < 0 || y >= static_cast<i32>(s.ny)) continue;
+        for (i32 x = (cx - r) >> 8; x <= (cx + r) >> 8; ++x) {
+            if (x < 0 || x >= static_cast<i32>(s.nx)) continue;
+            const i32 ox = (x << 8) + 128 - cx, oy = (y << 8) + 128 - cy;
+            if ((ox >> 4) * (ox >> 4) + (oy >> 4) * (oy >> 4) > (r >> 4) * (r >> 4)) continue;
+            s.v[s.side][y * s.nx + x] = 29491;
+            s.u[s.side][y * s.nx + x] = 13107;
+        }
+    }
+}
+
 inline u32 target(const DisplayState& s, u32 i, u32 j, i32 top_level) {
     const opxy::i16* v = s.v[s.side];
     const i32 qx = static_cast<i32>(s.col_q8[i]) - s.travel;
@@ -147,7 +162,7 @@ inline void display(DisplayState& s, const opxy::draw::Input& in, Frame& frame) 
     }
     const u32 division = opxy::division(in.slots[0]);
     const i32 elapsed = opxy::draw::clamp(in.elapsed, 0, 102);
-    const i32 tone = screen::amount15(in.slots[2]), dry = screen::amount15(in.slots[3]);
+    const i32 tone = screen::amount15(in.slots[2]), mould = screen::amount15(in.slots[3]);
     bool redraw_all = false;
     if (!s.started) {  // entering the page: a clean lit carpet, every dot placed
         if (!s.lfsr) s.lfsr = 0xace1u;
@@ -185,8 +200,16 @@ inline void display(DisplayState& s, const opxy::draw::Input& in, Frame& frame) 
     const i32 steps = in.reduced_motion ? 2 : opxy::draw::clamp((elapsed * 240) >> 10, 1, 8);
     for (i32 n = 0; n < steps; ++n) screen::grow(s, k);
 
-    // Dry: how lit the untouched carpet is (levels 8..15).
-    const i32 top_level = 8 + ((dry * 7 + 16384) >> 15);
+    // Mould: random spots of the mould eat into the carpet anywhere, up to ~8 a second, as the sound's
+    // ring seeds its effects. The untouched carpet stays lit at level 14.
+    s.lfsr = screen::step(s.lfsr);
+    if (static_cast<i32>(s.lfsr) < elapsed * ((mould * 512) >> 15)) {
+        s.lfsr = screen::step(s.lfsr);
+        const i32 cx = static_cast<i32>((static_cast<u32>(s.lfsr) * (s.nx << 8)) >> 16);
+        s.lfsr = screen::step(s.lfsr);
+        screen::spot(s, cx, static_cast<i32>((static_cast<u32>(s.lfsr) * (s.ny << 8)) >> 16));
+    }
+    const i32 top_level = 14;
     opxy::u16 bucket[4][screen::redraw_budget];
     u32 fill[4] = {0, 0, 0, 0};
     u32 i = s.cursor_i, j = s.cursor_j;

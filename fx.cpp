@@ -27,27 +27,63 @@ const u32 kWarbleRoom = 140;                  // frames beyond the longest warbl
 const u32 kSmearMask = smear_words / 2 - 1;
 const u32 kSmearBase[4] = {0, 151, 366, 686};
 const u32 kSmearLength[4] = {150, 214, 319, 527};
-// The smear stays out of a dub echo: none up to 80% feedback, rising to 0.4 at 105%. From 0 (as
-// first built, 0.63 x feedback) it washed every repeat's attack into hiss (test 14).
-const i32 kSmearKnee = 1636178018, kSmearSlope = 1460288881;  // 80% of 1.05; 0.68 (+1 = 1.68 per unit)
 // The four allpasses delay whatever passes them by their lengths less one each (1206 frames). With
 // the smear on, the loop reads the line that much later than the output tap so the repeats stay on
 // the beat; off, it skips them. (As first built, every repeat after the first drifted 27 ms late.)
 const i32 kSmearDelay = 1206 << 8, kLoopShortest = 64 << 8;  // Q8 frames
-// Erosion starts at 85% (it started with the drive knee at 60%).
-const i32 kErodeKnee = 1738439144, kErodeSpan = 409044504;
 
-// HP corner 80 Hz at no feedback to 300 Hz at full; LP 600 Hz × 10^(1.3·tone), 17 steps.
+// HP corner 80 Hz at no feedback to 300 Hz at full.
 const i32 kHighpass80 = 24338198, kHighpass300 = 89855360;
-const i32 kLowpass[17] = {175950977, 210321044, 250966253, 298841000, 354960759, 420365339,
-                          496060197, 582929653, 681616475, 792364866, 914829692, 1047865138,
-                          1189321766, 1335901573, 1483141880, 1625611240, 1757388068};
-// The two one-poles peak at fl / (fl + fh); the loop is scaled by 1 + fh/fl so Feedback is the
-// loop gain at that peak (past 100% runs away). 600/fl by tone, and fh/600 = 80/600 + 220/600·fb.
-const i32 kLowInverse[17] = {2147483647, 1781065395, 1477167914, 1225123486, 1016084592, 842713334,
-                             698923858, 579668720, 480761704, 398730875, 330696703, 274270985,
-                             227473005, 188660015, 156469562, 129771662, 107629139};
-const i32 kHighRatio = 286331153, kHighRatioFeedback = 787410671;
+// Loop compensation, Q29: 1 / the loop's peak gain (the high-pass, 80 Hz at Feedback 0 .. 300 Hz at 105%, times the
+// resonant low-pass and its 1/peak), by tone (17) x feedback (5) x Q (5): Feedback is the loop gain at its peak, so
+// below 100% every tail decays. Largest 1.40.
+const i32 kCompensation[17 * 5 * 5] = {
+    574552954, 547180461, 545309048, 544836756, 544560821, 611631657, 562237562, 557388932, 556227848, 555728147, 653917449, 582988849, 574240374, 572148521, 571340349, 700271486, 608653585, 595495911, 592244358, 591121827, 750008880, 638540335, 620755526, 616287628, 614680036,
+    566924991, 544916599, 543695686, 543314558, 543318891, 596342751, 556079675, 552719252, 551841856, 551707749, 629878575, 571406489, 565126734, 563573800, 563234903, 666662944, 590456523, 580758822, 578373856, 577751778, 706169199, 612803351, 599393632, 596019379, 595079587,
+    560971172, 543393947, 542533504, 542272348, 542237672, 584392756, 551805933, 549422993, 548834903, 548682820, 611063316, 563216874, 558705920, 557616904, 557323665, 640313699, 577398034, 570297032, 568577497, 568111853, 671738590, 594097496, 584099390, 581655209, 580979377,
+    556324720, 542313867, 541720229, 541590421, 541532637, 575058274, 548799089, 547136299, 546770057, 546638031, 596347899, 557421786, 554231017, 553518394, 553275053, 619676975, 568061186, 562956561, 561815930, 561425533, 644736555, 580589310, 573280044, 571597225, 571060862,
+    552699726, 541571078, 541140997, 541055800, 541037709, 567769112, 546709008, 545536235, 545289725, 545213511, 584844806, 553358927, 551100978, 550612811, 550453169, 603529877, 561461525, 557812959, 557004505, 556751746, 623585759, 570948071, 565672347, 564467171, 564098999,
+    549871135, 541065992, 540778385, 540714950, 540688054, 562077156, 545270748, 544469260, 544288987, 544225533, 575857058, 550535670, 548966077, 548620965, 548502301, 590902511, 556835059, 554275072, 553710962, 553518651, 607031220, 564136515, 560393064, 559556298, 559272246,
+    547663728, 540716687, 540521403, 540480029, 540473958, 557633240, 544275758, 543724152, 543604505, 543570970, 568834505, 548574562, 547488925, 547256756, 547181633, 581030472, 553602961, 551819036, 551438057, 551307946, 594079489, 559348598, 556716435, 556138748, 555950637,
+    545940495, 540474638, 540340275, 540314025, 540290480, 554162313, 543585249, 543204802, 543126523, 543085636, 563347791, 547212470, 546463387, 546306257, 546239113, 573313072, 551353340, 550118289, 549855482, 549753160, 583949673, 556002129, 554171028, 553775816, 553629422,
+    544594384, 540307502, 540213243, 540191225, 540191790, 551450421, 543109860, 542848018, 542789482, 542777460, 559059130, 546272059, 545757069, 545644357, 545613224, 567278669, 549793949, 548940848, 548754824, 548701059, 576025432, 553674515, 552402882, 552124011, 552042661,
+    543541977, 540191894, 540129882, 540114053, 540117574, 549329695, 542781118, 542604747, 542563713, 542559378, 555704579, 545622279, 545272359, 545193065, 545176788, 562557057, 548714867, 548134400, 548003711, 547971379, 569822774, 552060590, 551192394, 550997117, 550944596,
+    542718181, 540113657, 540069766, 540062151, 540064697, 547669263, 542556553, 542434789, 542410671, 542407592, 553077351, 545175630, 544935621, 544886434, 544874801, 558858375, 547971782, 547573550, 547490662, 547467520, 564962932, 550945001, 550349793, 550224513, 550186888,
+    542072035, 540059151, 540030641, 540025280, 540028521, 546366713, 542401330, 542320777, 542304142, 542303427, 551016156, 544867462, 544707851, 544673625, 544667350, 555955975, 547458740, 547192825, 547134646, 547121178, 561148381, 550174566, 549775574, 549688301, 549665773,
+    541563810, 540021664, 540004066, 539999011, 539998249, 545342105, 542294391, 542242247, 542229686, 542226441, 549394504, 544655016, 544550086, 544526409, 544519389, 553672178, 547104414, 546928475, 546889845, 546877746, 558146471, 549643440, 549378106, 549320650, 549302155,
+    541162466, 539995969, 539984096, 539983640, 539983181, 544532880, 542221218, 542186550, 542181370, 542179361, 548113627, 544509697, 544440383, 544428019, 544423652, 551868072, 546861838, 546746109, 546724075, 546716535, 555774730, 549278008, 549104239, 549070024, 549058487,
+    540843688, 539978666, 539970511, 539968647, 539964626, 543890098, 542171214, 542148676, 542143654, 542138656, 547096113, 544409864, 544365590, 544355770, 544349293, 550434772, 546695006, 546621634, 546605355, 546596893, 553890297, 549027209, 548917186, 548892770, 548881811,
+    540588466, 539966269, 539961555, 539960775, 539960448, 543375443, 542136406, 542123012, 542120363, 542119442, 546281371, 544341120, 544314529, 544309040, 544307215, 549287016, 546580742, 546536389, 546527077, 546524035, 552381170, 548855606, 548788877, 548774747, 548770172,
+    540381946, 539958177, 539955197, 539954270, 539956978, 542958979, 542113205, 542105386, 542103412, 542105811, 545622043, 544294950, 544279774, 544276210, 544278132, 548358151, 546503655, 546478578, 546472874, 546474151, 551159766, 548739570, 548702016, 548693616, 548694076,
+};
+// TPT state-variable low-pass (as Reaction's), corner 600 x 10^(1.3 tone) Hz in 17 tone steps, Q .71 1.2 2 3 4:
+// a1 = 1/(1 + g(g + 1/Q)), a2 = g a1, a3 = g a2 (g = tan(pi fc / fs)), and 1/peak, so resonance never adds loop gain.
+const i32 kResonant[17 * 5][4] = {
+    {2021515010, 86457783, 3697696, 2147483647}, {2069923925, 88528174, 3786244, 1626825604}, {2098763839, 89761623, 3838997, 1039666993}, {2113487277, 90391327, 3865929, 705866227}, {2120926735, 90709504, 3879537, 532684567},
+    {1996527776, 102984679, 5312145, 2147483647}, {2053739475, 105935767, 5464367, 1626825948}, {2088074509, 107706833, 5555722, 1039669278}, {2105676173, 108614760, 5602555, 705965402}, {2114588758, 109074488, 5626268, 532689180},
+    {1966807271, 122372494, 7613876, 2147483647}, {2034140850, 126561912, 7874537, 1626826468}, {2074902294, 129098043, 8032332, 1039646527}, {2095901820, 130404609, 8113625, 705838142}, {2106561791, 131067860, 8154892, 532702493},
+    {1931553945, 144988335, 10883267, 2147483647}, {2010400461, 150906795, 11327525, 1626831289}, {2058621229, 154526393, 11599223, 1039698090}, {2083609597, 156402096, 11740019, 705879529}, {2096332660, 157357128, 11811706, 532679634},
+    {1889874750, 171190313, 15506913, 2147483647}, {1981638353, 179502526, 16259857, 1626825149}, {2038434141, 184647252, 16725881, 1039655697}, {2068070654, 187331813, 16969057, 705855082}, {2083214437, 188703581, 17093315, 532720844},
+    {1840790106, 201297806, 22012725, 2147483647}, {1946795056, 212889874, 23280364, 1626832974}, {2013325097, 220165201, 24075951, 1039664123}, {2048324966, 223992578, 24494490, 705840599}, {2066285233, 225956605, 24709264, 532660308},
+    {1783249896, 235549216, 31113661, 2147483647}, {1904603629, 251578813, 33231008, 1626827335}, {1982001112, 261802235, 34581419, 1039646250}, {2023107681, 267231996, 35298635, 705817152}, {2044307077, 270032221, 35668516, 532667514},
+    {1716161018, 274044948, 43760832, 2147483647}, {1853564033, 295986130, 47264506, 1626826702}, {1942823349, 310239492, 49540553, 1039654724}, {1990756288, 317893657, 50762807, 705816008}, {2015620780, 321864140, 51396833, 532660127},
+    {1638428304, 316673949, 61206456, 2147483647}, {1791925002, 346341652, 66940603, 1626828602}, {1893730635, 366018553, 70743737, 1039653693}, {1949098237, 376719953, 72812094, 705817886}, {1978014149, 382308795, 73892300, 532666361},
+    {1549008873, 363023196, 85077525, 2147483647}, {1717681187, 402552965, 94341657, 1626827508}, {1832162865, 429382704, 100629431, 1039650876}, {1895323544, 444184938, 104098458, 705818151}, {1928565542, 451975478, 105924237, 532664561},
+    {1446976672, 412270166, 117463324, 2147483647}, {1628596036, 464016851, 132206903, 1626825259}, {1754999705, 500031572, 142468157, 1039647211}, {1825856746, 520220041, 148220222, 705816319}, {1863475080, 530938194, 151274020, 532662037},
+    {1331589266, 463056830, 161026852, 2147483647}, {1522262992, 529363141, 184084706, 1626826330}, {1658542030, 576753835, 200564701, 1039646330}, {1736260503, 603780239, 209963065, 705816020}, {1777916658, 618266063, 215000474, 532661645},
+    {1202343815, 513335707, 219166552, 2147483647}, {1396218825, 596109839, 254506624, 1626825139}, {1538581332, 656890921, 280456855, 1039647676}, {1621234195, 692179218, 295523047, 705819007}, {1665982636, 711284379, 303679917, 532660114},
+    {1059007326, 560154839, 296290154, 2147483647}, {1248125475, 660187619, 349201824, 1626825606}, {1390629706, 735564278, 389071803, 1039646052}, {1474823393, 780097966, 412627599, 705815945}, {1520862620, 804450107, 425508501, 532661569},
+    {901616587, 599288721, 398336695, 2147483647}, {1076052755, 715233381, 475403075, 1626825062}, {1210433690, 804554030, 534772943, 1039647313}, {1291048861, 858137519, 570388948, 705817748}, {1335521898, 887697966, 590037258, 532660884},
+    {730490664, 624474416, 533844326, 2147483647}, {878965704, 751401245, 642350240, 1626825143}, {995017392, 850610329, 727161091, 1039646497}, {1065347421, 910733348, 778558445, 705816483}, {1104377337, 944098844, 807081600, 532660599},
+    {546466360, 625622635, 716244787, 2147483647}, {657783580, 753064281, 862146500, 1626825117}, {744849788, 852742128, 976262796, 1039646159}, {797638714, 913177590, 1045452404, 705817023}, {826942200, 946725719, 1083860018, 532661235},
+};
+
+// The mould (Mould control): a 40-cell Gray-Scott ring, 8 cells per effect. Spots seeded at random
+// grow, wander, split and die, and each effect follows the activity in its cells, so warble, smear,
+// drive, resonance and erosion swell and fade in turn. Depth = floor + mould × activity × range: at
+// Mould 0 only the floors remain (a gentle, never quite clean tape echo).
+enum Effect { e_warble, e_smear, e_drive, e_resonance, e_erosion };
+const i32 kMouldSeeds = 120000000;  // per ring step at Mould 1, Q31: ~7 seeds a second at 1/8d
 
 // Warble.h: retrigger (0.1 + 2·tone) times a second, per block; glide up to 1e-4 a sample.
 // Chompi's 30·tone is its rate at full warble; here it stepped the pitch ~5 cents per period.
@@ -60,7 +96,6 @@ const i32 kWarbleGlide = 13743895;
 const i32 kAttack = 107374182, kRelease = 858993, kThreshold = 1 << 29;
 
 const i32 kFeedbackRange = 1127428915;  // 1.05, Q30
-const i32 kDriveKnee = 1227133513;       // feedback 0.6 of 1.05
 const i32 kThird = 0x2aaaaaab;
 
 i32 control(i32 word) { return word < 0 ? 0 : word; }
@@ -153,6 +188,24 @@ bool taps(i32* out, i32 post, i32* dec, const Taps& t, const i32* line, const i3
     return true;
 }
 
+// One Gray-Scott step of a ring (Q15; F .035, k .062, Du .2, Dv .1), in place.
+void ring_step(opxy::i16* u_, opxy::i16* v_, u32 cells) {
+    const i32 F = 1147, Fk = 1147 + 2032, Du = 6554, Dv = 3277;
+    const i32 first_u = u_[0], first_v = v_[0];
+    i32 left_u = u_[cells - 1], left_v = v_[cells - 1];
+    for (u32 c = 0; c < cells; ++c) {
+        const i32 cu = u_[c], cv = v_[c];
+        const i32 ru = c + 1 < cells ? u_[c + 1] : first_u, rv = c + 1 < cells ? v_[c + 1] : first_v;
+        const i32 uvv = (((cu * cv) >> 15) * cv) >> 15;
+        const i32 nu = cu + ((Du * (left_u + ru - 2 * cu)) >> 15) - uvv + ((F * (32768 - cu)) >> 15);
+        const i32 nv = cv + ((Dv * (left_v + rv - 2 * cv)) >> 15) + uvv - ((Fk * cv) >> 15);
+        u_[c] = static_cast<opxy::i16>(nu < 0 ? 0 : nu > 32767 ? 32767 : nu);
+        v_[c] = static_cast<opxy::i16>(nv < 0 ? 0 : nv > 32767 ? 32767 : nv);
+        left_u = cu;
+        left_v = cv;
+    }
+}
+
 // Erosion: a 64-cell Gray-Scott ring laid over one echo period. Spots seeded at random eat the
 // substrate u, and the loop loses those stretches of each repeat, so long tails come back in
 // drifting fragments like mould on tape. F .035, k .062, Du .2, Dv .1 (as Reaction's living
@@ -210,24 +263,30 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     i32* const loop_l = send_r + opxy::block_frames;
     i32* const loop_r = loop_l + opxy::block_frames;
     i32* const dec = loop_r + opxy::block_frames;
+    opxy::i16* const mould_u = reinterpret_cast<opxy::i16*>(dec + kSpan);
+    opxy::i16* const mould_v = mould_u + mould_cells;
 
-    const i32 feedback = control(parameters[1]), tone = control(parameters[2]);
+    const i32 feedback = control(parameters[1]), tone = control(parameters[2]), mould_amount = control(parameters[3]);
     if (!state.primed) {
         for (u32 i = 0; i < smear_words; ++i) smear_l[i] = 0;  // both lines: read only what we wrote
+        for (u32 c = 0; c < mould_cells; ++c) { mould_u[c] = 32767; mould_v[c] = 0; }
         state.smooth_fb = feedback;
         state.smooth_tone = tone;
+        state.smooth_mould = mould_amount;
         state.gain = kMaximum;
         state.seed = 1;
         for (u32 c = 0; c < erode_cells; ++c) state.erode_u[c] = 32767;
     }
     state.smooth_fb += (feedback - state.smooth_fb) >> 2;
     state.smooth_tone += (tone - state.smooth_tone) >> 2;
-    const i32 fb = state.smooth_fb, tn = state.smooth_tone;
+    state.smooth_mould += (mould_amount - state.smooth_mould) >> 2;
+    const i32 fb = state.smooth_fb, tn = state.smooth_tone, mould = state.smooth_mould;
 
     // Time: the division at the tempo (a divide per block), slewed ≤ 16 frames a block
     // for a tape-style throw. Right reads 4/3 as far for a dub offset.
     const u32 bpm = transport.bpm_x10 ? transport.bpm_x10 : kNoTempo;
-    const u32 sixteenths = opxy::division_sixteenths[opxy::division(parameters[0])];
+    const u32 division = opxy::division(parameters[0]);
+    const u32 sixteenths = opxy::division_sixteenths[division];
     const i32 longest = static_cast<i32>(((frames - 2) * 3 / 4 - kWarbleRoom) << 8);
     i32 target = static_cast<i32>((sixteenths * kSixteenthAtOneTenthBpm / bpm) << 8);
     target = target < kShortest ? kShortest : target > longest ? longest : target;
@@ -237,11 +296,37 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     if (!state.primed) state.time = state.target;
     state.time += clamp(state.target - state.time, 16 << 8);
 
-    // Warble: now and then a new random depth and a random glide toward it.
+    // The mould ring: a step every other block (every fourth from 1/4 up, so long echoes cycle slower),
+    // now and then a new spot. Each effect's activity is its 8 cells' mean v, smoothed over ~90 ms;
+    // its share of the mould, mould × activity (Q15), sets how deep it goes.
+    if (++state.mould_tick >= (division >= 6 ? 4u : 2u)) {
+        state.mould_tick = 0;
+        state.seed = next(state.seed);
+        if (static_cast<i32>(state.seed >> 1) < multiply(mould, kMouldSeeds)) {
+            state.seed = next(state.seed);
+            const u32 c = ((state.seed >> 16) * mould_cells) >> 16, d = c + 1 == mould_cells ? 0 : c + 1;
+            mould_v[c] = mould_v[d] = 26214;
+            if (mould_u[c] > 13107) mould_u[c] = 13107;
+            if (mould_u[d] > 13107) mould_u[d] = 13107;
+        }
+        ring_step(mould_u, mould_v, mould_cells);
+    }
+    i32 share[5];
+    for (u32 e = 0; e < 5; ++e) {
+        i32 sum = 0;
+        for (u32 c = e * 8; c < e * 8 + 8; ++c) sum += mould_v[c];
+        const i32 active = (sum >> 3) * 3 > 32767 ? 32767 : (sum >> 3) * 3;
+        state.activity[e] = static_cast<opxy::i16>(state.activity[e] + ((active - state.activity[e]) >> 6));
+        share[e] = ((mould >> 16) * state.activity[e]) >> 15;
+    }
+
+    // Warble: now and then a new random depth and a random glide toward it; depth × (0.3 + 1.2 × its
+    // share), so a little wow is always there.
     state.seed = next(state.seed);
     if (static_cast<i32>(state.seed >> 1) < kWarbleChance + multiply(tn, kWarbleChanceTone)) {
         state.seed = next(state.seed);
-        state.wob_target = multiply(static_cast<i32>(state.seed >> 1), kWarbleDepth + multiply(tn, kWarbleDepthTone));
+        const i32 depth = ((kWarbleDepth + multiply(tn, kWarbleDepthTone)) * (4915 + ((share[e_warble] * 19661) >> 15))) >> 14;
+        state.wob_target = multiply(static_cast<i32>(state.seed >> 1), depth);
         state.seed = next(state.seed);
         state.wob_coef = multiply(static_cast<i32>(state.seed >> 1), kWarbleGlide);
     }
@@ -254,24 +339,48 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     // step in whole Q8 units rounded slow warble to bursts of a 1/256-frame slope, ~7 cents of jitter.
     state.primed |= 1;
 
-    // Loop coefficients, per block. Stages that are off at this setting (smear below 80%, drive below
-    // 60%, erosion below 85%) are skipped for the block; what they'd compute becomes its exact constant.
+    // Loop coefficients, per block, from Feedback, Tone and each effect's share of the mould.
     const i32 highpass = kHighpass80 + multiply(fb, kHighpass300 - kHighpass80);
-    const i32* lp = kLowpass + (tn >> 27);
-    const i32 lowpass = lp[0] + multiply(lp[1] - lp[0], (tn & 0x7ffffff) << 4);
-    const i32 past = fb > kSmearKnee ? fb - kSmearKnee : 0;
-    const i32 kap = past + multiply(past, kSmearSlope);
     const i32 fb_q30 = multiply(fb, kFeedbackRange);
-    // Drive rises from 1 at feedback 0.6 to 2.7 at 1.05. Chompi's output makeup
-    // (1 − 0.7·sat(0.4·(drive − 1))) leaves loop gain above 1 below 100% feedback,
-    // so the loop uses 1/drive: unity for small signals, saturation only on peaks.
-    const i32 excess = fb > kDriveKnee ? fb - kDriveKnee : 0;
-    const i32 drive_q28 = (1 << 28) + (excess >> 1);
-    i32 makeup = kMaximum;  // 1/drive at drive 1 (2^31, held at the maximum)
-    if (excess) {
-        const u32 inverse = (0x80000000u / static_cast<u32>(drive_q28 >> 13)) << 15;  // a divide per block
-        makeup = inverse > static_cast<u32>(kMaximum) ? kMaximum : static_cast<i32>(inverse);
+    // Smear: allpass strength 0.4 × its share, on above 20% share, off again below 10%: it takes turns
+    // (and costs CPU only then) instead of running under everything.
+    const bool smear_was = state.smear != 0, smear_on = share[e_smear] > (smear_was ? 3277 : 6554);
+    state.smear = smear_on;
+    const i32 kap = smear_on ? share[e_smear] * 26214 : 0;
+    // Drive 1 + 1.7 × (0.1 + 0.9 × its share), with 1/drive makeup: unity for small signals, saturation
+    // only on peaks (Chompi's makeup curve left the loop gain above 1). A divide per block.
+    const i32 drive_amount = 3277 + ((share[e_drive] * 29491) >> 15);
+    const i32 drive_q28 = (1 << 28) + drive_amount * 13926;
+    const u32 inverse = (0x80000000u / static_cast<u32>(drive_q28 >> 13)) << 15;
+    const i32 makeup = inverse > static_cast<u32>(kMaximum) ? kMaximum : static_cast<i32>(inverse);
+    // Resonant low-pass: corner by Tone (17 steps), Q from .71 (no peak) by its share (5 steps, up to 4 at
+    // Tone 0, none at Tone 1: a peak up where the echo can't carry it would starve a 105% throw):
+    // bilinear. Its 1/peak keeps Feedback the loop gain at the resonance; no floor, so Mould 0 keeps the
+    // full band.
+    const i32 resonance = multiply(share[e_resonance] << 16, kMaximum - tn) >> 16;
+    const u32 ti = static_cast<u32>(tn >> 27), qi4 = static_cast<u32>(resonance) * 4;
+    const u32 qi = (qi4 >> 15) > 3 ? 3 : qi4 >> 15;
+    const i32 tf = (tn & 0x7ffffff) << 4, qf = static_cast<i32>((qi4 - (qi << 15)) << 16);
+    i32 coef[4];
+    for (u32 k = 0; k < 4; ++k) {
+        const u32 at = ti * 5 + qi, up = (ti + 1) * 5 + qi;
+        const i32 lo = kResonant[at][k] + multiply(kResonant[at + 1][k] - kResonant[at][k], qf);
+        const i32 hi = kResonant[up][k] + multiply(kResonant[up + 1][k] - kResonant[up][k], qf);
+        coef[k] = lo + multiply(hi - lo, tf);
     }
+    const i32 a1 = coef[0], a2 = coef[1], a3 = coef[2], peak_inverse = coef[3];
+    // Feedback is the loop gain at its peak below 8 kHz (high-pass, resonant low-pass and its 1/peak
+    // together): trilinear over tone, feedback and Q.
+    const u32 fi4 = static_cast<u32>(fb >> 16) * 4;  // feedback 0..1.05 as 0..4 (Q15)
+    const u32 fi = (fi4 >> 15) > 3 ? 3 : fi4 >> 15;
+    const i32 ff = static_cast<i32>((fi4 - (fi << 15)) << 16);
+    i32 corner[2];
+    for (u32 t = 0; t < 2; ++t) {
+        const i32* c = kCompensation + (ti + t) * 25 + fi * 5 + qi;
+        const i32 low_fb = c[0] + multiply(c[1] - c[0], qf), high_fb = c[5] + multiply(c[6] - c[5], qf);
+        corner[t] = low_fb + multiply(high_fb - low_fb, ff);
+    }
+    const i32 compensation_q29 = corner[0] + multiply(corner[1] - corner[0], tf);
     // Limiter gain toward threshold / peak (a divide per block, only above the threshold), ramped.
     const i32 aim = limiter_gain(state.peak);
     const i32 gain_step = (aim - state.gain) >> 6;
@@ -294,48 +403,23 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     state.offset_l = end_l;
     state.offset_r = end_r;
 
-    // Pass 3: the loop at half scale, HP → LP → smear → limiter → drive, back into the line; one
-    // stage a pass. Its input: the output taps, or with the smear on, taps 1206 frames later.
-    const i32* li = kLowInverse + (tn >> 27);
-    const i32 low_inverse = li[0] + multiply(li[1] - li[0], (tn & 0x7ffffff) << 4);
-    const i32 compensation_q30 = (1 << 30) + (multiply(kHighRatio + multiply(fb, kHighRatioFeedback), low_inverse) >> 1);
-    const i32 level_plain = multiply(multiply(makeup, fb_q30), compensation_q30);  // Q29, at most 1.58
-    if (kap) {
-        const Taps& sl = out_l; const Taps& sr = out_r;
-        if (!taps<true, true>(loop_l, 1, dec, sl, line, shifts, frames, write, written) ||
-            !taps<false, true>(loop_r, 1, dec, sr, line, shifts, frames, write, written)) {
+    // Pass 3: the loop at half scale: [smear] → HP → resonant LP → limiter → drive, back into the line;
+    // one stage a pass. The smear comes first (it and the filters are linear, so the order is free):
+    // on, the loop reads 1206 frames later, which its allpasses give back; switching on or off
+    // crossfades across one block, so the jump in read point never clicks.
+    const i32 level_plain = multiply(multiply(makeup, fb_q30), compensation_q29) * 2;  // Q29, at most ~3.1
+    u32 ptr = state.smear_ptr;
+    if (smear_on || smear_was) {
+        if (!taps<true, true>(loop_l, 1, dec, out_l, line, shifts, frames, write, written) ||
+            !taps<false, true>(loop_r, 1, dec, out_r, line, shifts, frames, write, written)) {
             u32 now = write;
             for (unsigned i = 0; i < opxy::block_frames; ++i) {
-                loop_l[i] = tap<true>(line, shifts, frames, now, written + i, at_sample<true>(sl, i)) >> 1;
-                loop_r[i] = tap<false>(line, shifts, frames, now, written + i, at_sample<true>(sr, i)) >> 1;
+                loop_l[i] = tap<true>(line, shifts, frames, now, written + i, at_sample<true>(out_l, i)) >> 1;
+                loop_r[i] = tap<false>(line, shifts, frames, now, written + i, at_sample<true>(out_r, i)) >> 1;
                 now = now + 1 == frames ? 0 : now + 1;
             }
         }
-    } else {
-        for (unsigned i = 0; i < opxy::block_frames; ++i) { loop_l[i] = left[i] >> 1; loop_r[i] = right[i] >> 1; }
-    }
-
-    // Filters, one channel a pass.
-    i32 hp = state.hp_l, lo = state.lp_l;
-    for (unsigned i = 0; i < opxy::block_frames; ++i) {
-        const i32 x = loop_l[i];
-        hp += multiply(x - hp, highpass);
-        lo += multiply(x - hp - lo, lowpass);
-        loop_l[i] = lo;
-    }
-    state.hp_l = hp; state.lp_l = lo;
-    hp = state.hp_r; lo = state.lp_r;
-    for (unsigned i = 0; i < opxy::block_frames; ++i) {
-        const i32 x = loop_r[i];
-        hp += multiply(x - hp, highpass);
-        lo += multiply(x - hp - lo, lowpass);
-        loop_r[i] = lo;
-    }
-    state.hp_r = hp; state.lp_r = lo;
-
-    // Gillet's allpass: acc = x + k·tail; write acc; out = tail − k·acc. Only while on.
-    u32 ptr = state.smear_ptr;
-    if (kap) {
+        // Gillet's allpass: acc = x + k·tail; write acc; out = tail − k·acc.
         for (unsigned i = 0; i < opxy::block_frames; ++i) {
             i32 yl = loop_l[i], yr = loop_r[i];
             ptr = (ptr - 1) & kSmearMask;
@@ -351,20 +435,55 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
             }
             loop_l[i] = yl; loop_r[i] = yr;
         }
+        if (smear_on != smear_was) {  // crossfade the plain path in or out across the block
+            for (unsigned i = 0; i < opxy::block_frames; ++i) {
+                const i32 w = static_cast<i32>(i + 1), in = smear_on ? w : 64 - w;
+                loop_l[i] = (loop_l[i] >> 6) * in + ((left[i] >> 1) >> 6) * (64 - in);
+                loop_r[i] = (loop_r[i] >> 6) * in + ((right[i] >> 1) >> 6) * (64 - in);
+            }
+        }
     } else {
+        for (unsigned i = 0; i < opxy::block_frames; ++i) { loop_l[i] = left[i] >> 1; loop_r[i] = right[i] >> 1; }
         ptr = (ptr - opxy::block_frames) & kSmearMask;
     }
     state.smear_ptr = ptr;
 
-    // Erosion rises with feedback past 85%: 0 there, 1 at 105%. Off, its field rests (the shared
-    // random still advances, for the warble), every stretch keeps the plain constant and the loop
-    // needs no renormalising.
-    const i32 eroding = fb > kErodeKnee ? fb - kErodeKnee : 0;
-    const i32 erosion = eroding >= kErodeSpan ? kMaximum : eroding * 5 + (eroding >> 2);
+    // Filters, one channel a pass: the high-pass, then the resonant low-pass (TPT state-variable, as
+    // Reaction's). Its input is scaled by 1/peak and halved, so resonance shapes the repeats without
+    // adding loop gain or overflowing its integrators.
+    i32 hp = state.hp_l, i1 = state.ic1_l, i2 = state.ic2_l;
+    for (unsigned i = 0; i < opxy::block_frames; ++i) {
+        const i32 x = loop_l[i];
+        hp += multiply(x - hp, highpass);
+        const i32 v3 = (multiply(x - hp, peak_inverse) >> 1) - i2;
+        const i32 v1 = multiply(a1, i1) + multiply(a2, v3);
+        const i32 v2 = i2 + multiply(a2, i1) + multiply(a3, v3);
+        i1 = 2 * v1 - i1;
+        i2 = 2 * v2 - i2;
+        loop_l[i] = v2 * 2;
+    }
+    state.hp_l = hp; state.ic1_l = i1; state.ic2_l = i2;
+    hp = state.hp_r; i1 = state.ic1_r; i2 = state.ic2_r;
+    for (unsigned i = 0; i < opxy::block_frames; ++i) {
+        const i32 x = loop_r[i];
+        hp += multiply(x - hp, highpass);
+        const i32 v3 = (multiply(x - hp, peak_inverse) >> 1) - i2;
+        const i32 v1 = multiply(a1, i1) + multiply(a2, v3);
+        const i32 v2 = i2 + multiply(a2, i1) + multiply(a3, v3);
+        i1 = 2 * v1 - i1;
+        i2 = 2 * v2 - i2;
+        loop_r[i] = v2 * 2;
+    }
+    state.hp_r = hp; state.ic1_r = i1; state.ic2_r = i2;
+
+    // Erosion: its share of the mould, from 5% (below that it can't be heard). Off, its field rests (the
+    // shared random still advances), every stretch keeps the plain constant and the loop needs no
+    // renormalising.
+    const i32 erosion = share[e_erosion] > 1638 ? share[e_erosion] << 16 : 0;
     const i32 erosion_q15 = erosion >> 16;
     const bool step = (state.primed ^= 2) & 2;
     i32 renorm_q30 = static_cast<i32>((0x40000000u / 32767u) << 15);  // keep 1: the constant below
-    if (erosion) {  // not erosion_q15: just past the knee it can still seed (and draw the random twice)
+    if (erosion) {
         if (step) erode_step(state, erosion);
         // Keep the loop's average gain: what the eaten stretches lose, the surviving fragments carry,
         // so Feedback still means loop gain and a 105% throw still runs away (a divide per block).
@@ -379,7 +498,8 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     // The ring spans one echo period at the current time: one divide a block.
     const u32 period = static_cast<u32>(state.time >> 8);
     const u32 erode_step_q24 = (erode_cells << 24) / (period ? period : 1);
-    const i32 level = multiply(level_plain, renorm_q30) * 2;  // Q29, at most ~2.1
+    const i32 level_q28 = multiply(level_plain, renorm_q30);  // erosion's renormalising can take it past 4 (Q29)
+    const i32 level = (level_q28 > 0x3fffffff ? 0x3fffffff : level_q28) * 2;  // Q29
 
     // Limiter: the loop's two channels share one peak (a serial chain, so its own short pass).
     i32 peak = state.peak;
@@ -444,6 +564,6 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
                                            (static_cast<u32>(mantissa(send_r[i], shift_r)) & 0xffffu));
     state.write = write + opxy::block_frames == frames ? 0 : write + opxy::block_frames;
     state.written = written + opxy::block_frames > frames ? frames : written + opxy::block_frames;
-    // Dry belongs to the stock source mixer, via machine.json dryParameter.
+    // The dry signal belongs to the stock mixer (no dryParameter: it stays at full).
 }
 }

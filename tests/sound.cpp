@@ -26,9 +26,9 @@ struct Run {
     opxy::Transport transport;
     State state;
     std::vector<double> l, r;
-    Run(double fb, double tone, unsigned time = 5) : transport(), state() {
+    Run(double fb, double tone, unsigned time = 5, double mould = 0.35) : transport(), state() {
         for (unsigned i = 0; i < 8; ++i) p[i] = 0;
-        p[0] = division(time); p[1] = feedback(fb); p[2] = q31(tone); p[3] = 0x7fffffff;
+        p[0] = division(time); p[1] = feedback(fb); p[2] = q31(tone); p[3] = q31(mould);
         transport.bpm_x10 = 1200;
         diffusion::initialize(state);
     }
@@ -91,14 +91,19 @@ void test_timing() {
         if (std::fabs(run.l[i]) > 0.1) first = i;
     std::printf("  timing: first repeat at %u (expect %u)\n", first, kDotted8);
     check(first + 16 >= kDotted8 && first <= kDotted8 + 16, "1 timing");
-    // Later repeats stay on the beat too, smear off (60%) and on (95%).
+    // Later repeats stay on the beat too: Mould 0 (plain) and Mould 1 (the smear cycling, resonance).
     const double amounts[2] = {0.6, 0.95};
     for (double fb : amounts) {
-        Run loop(fb, 0.0);
+        const double mould = fb > 0.9 ? 1.0 : 0.0;
+        Run loop(fb, 0.0, 5, mould);
         loop.play(kDotted8 * 3 + 4000, [](unsigned n, int c) { return n == 0 && c == 0 ? 0.9 : 0.0; });
-        unsigned at = 0; double most = 0;
-        for (unsigned i = kDotted8 * 3 - 3000; i < kDotted8 * 3 + 3000; ++i) if (std::fabs(loop.l[i]) > most) { most = std::fabs(loop.l[i]); at = i; }
-        std::printf("  timing: third repeat at %u at feedback %.2f (expect %u)\n", at, fb, kDotted8 * 3);
+        // The repeat's onset (first sample past 30% of its peak): a 2-pole low-pass rounds a click so its
+        // peak comes ~1 ms after its start; the peak would read a rounder attack as a late one.
+        double most = 0;
+        for (unsigned i = kDotted8 * 3 - 3000; i < kDotted8 * 3 + 3000; ++i) most = std::fmax(most, std::fabs(loop.l[i]));
+        unsigned at = 0;
+        for (unsigned i = kDotted8 * 3 - 3000; i < kDotted8 * 3 + 3000 && !at; ++i) if (std::fabs(loop.l[i]) >= 0.3 * most) at = i;
+        std::printf("  timing: third repeat at %u at feedback %.2f, Mould %.0f (expect %u)\n", at, fb, mould, kDotted8 * 3);
         check(at + 48 >= kDotted8 * 3 && at <= kDotted8 * 3 + 48, "1 timing: a later repeat drifts off the beat");
     }
 }
@@ -152,7 +157,7 @@ void test_outside() {
 }
 
 void test_time_change() {
-    Run run(0.6, 1.0);
+    Run run(0.6, 1.0, 5, 0.0);  // the delay's own glide; at higher Mould the drive's clipping adds steps of its own
     const auto sine = [](unsigned n, int) { return n < 44100 ? 0.5 * std::sin(2 * pi * 220 * n / fs) : 0.0; };
     run.play(44100 + kDotted8, sine);
     run.p[0] = division(6);  // 1/8 dotted → 1/4 mid-tail
@@ -164,20 +169,29 @@ void test_time_change() {
     check(step <= 0.25, "6 time change clicks");
 }
 
-// Third repeat's crest factor (peak / rms): the smear spreads a click into a wash.
-double crest(double fb) {
-    Run run(fb, 1.0);
-    run.play(kDotted8 * 4, [](unsigned n, int c) { return n == 0 && c == 0 ? 0.9 : 0.0; });
-    const unsigned from = kDotted8 * 3 - 64, n = 4096;
-    double peak = 0;
-    for (unsigned i = from; i < from + n; ++i) peak = std::fmax(peak, std::fabs(run.l[i]));
-    return peak / rms(run.l, from, n);
+// The mould cycles: at Mould 1 every effect has its turn within 30 s; at Mould 0 none does (the ring
+// is never seeded, so only the floors play).
+struct Turns { unsigned turns[5]; unsigned smear_blocks; };
+Turns mould_turns(double mould) {
+    Run run(0.6, 0.35, 5, mould);
+    Turns t = {{0, 0, 0, 0, 0}, 0};
+    for (unsigned block = 0; block < 44100 * 30 / 64; ++block) {
+        run.play(64, [](unsigned n, int) { return (n % 22050) < 2205 ? noise() * 0.5 : 0.0; });
+        for (unsigned e = 0; e < 5; ++e) t.turns[e] += run.state.activity[e] > 8192;
+        t.smear_blocks += run.state.smear;
+    }
+    return t;
 }
 
-void test_smear() {
-    const double loose = crest(0.2), smeared = crest(0.9);
-    std::printf("  smear: third-repeat crest %.1f at feedback 0.2, %.1f at 0.9\n", loose, smeared);
-    check(smeared < loose, "8 smear does not diffuse");
+void test_mould() {
+    const Turns wild = mould_turns(1.0), clean = mould_turns(0.0);
+    std::printf("  mould: blocks active at Mould 1 (warble smear drive resonance erosion) %u %u %u %u %u, smear on %u;"
+                " at Mould 0 %u %u %u %u %u\n", wild.turns[0], wild.turns[1], wild.turns[2], wild.turns[3], wild.turns[4],
+                wild.smear_blocks, clean.turns[0], clean.turns[1], clean.turns[2], clean.turns[3], clean.turns[4]);
+    bool all = wild.smear_blocks > 0, none = clean.smear_blocks == 0;
+    for (unsigned e = 0; e < 5; ++e) { all = all && wild.turns[e] > 0; none = none && clean.turns[e] == 0; }
+    check(all, "8 mould: an effect never has its turn at Mould 1");
+    check(none, "8 mould: effects stir at Mould 0");
 }
 
 void test_warble() {
@@ -191,7 +205,7 @@ void test_warble() {
         highest = run.state.wob > highest ? run.state.wob : highest;
         if (run.state.wob_target != last_target) { ++targets; last_target = run.state.wob_target; }
     }
-    const double most = 3387 + 30482;  // Q8 frames at tone 1
+    const double most = (3387 + 30482) * 1.5;  // Q8 frames at tone 1, x(0.3 + 1.2 x the warble's share)
     std::printf("  warble: %u targets in 20 s, offset %.1f..%.1f frames (bound %.1f)\n", targets,
                 lowest / 256.0, highest / 256.0, most / 256);
     check(lowest >= 0 && highest <= most, "9 warble leaves its depth");
@@ -199,20 +213,22 @@ void test_warble() {
     check(highest - lowest > 256 * 10, "9 warble does not move");
 }
 
-// Second repeat's level: drive past feedback 0.6 is matched by makeup gain.
-double second_repeat(double fb) {
+// The repeats' loudness across Mould: drive's makeup and the gain compensation keep wild repeats about
+// as loud as clean ones (over 20 s, so the cycling averages out).
+double repeats_level(double mould) {
     noise_seed = 1;
-    Run run(fb, 0.5);
-    run.play(kDotted8 * 3, [](unsigned n, int) { return n < 8192 ? noise() : 0.0; });
-    return rms(run.l, kDotted8 * 2, 8192) / fb;
+    Run run(0.6, 0.5, 5, mould);
+    run.play(44100 * 20, [](unsigned n, int) { return (n % 22050) < 4096 ? noise() * 0.5 : 0.0; });
+    double sum = 0;
+    for (unsigned k = 0; k < 40; ++k) sum += rms(run.l, k * 22050 + 6000, 12000);
+    return sum / 40;
 }
 
 void test_drive_loudness() {
-    const double moderate = second_repeat(0.9), pushed = second_repeat(1.05);
-    const double db = 20 * std::log10(pushed / moderate);
-    std::printf("  drive: second repeat per unit feedback %.4f at 0.9, %.4f at 1.05 (%.1f dB)\n", moderate,
-                pushed, db);
-    check(std::fabs(db) <= 3, "10 drive loudness jumps");
+    const double clean = repeats_level(0.0), wild = repeats_level(1.0);
+    const double db = 20 * std::log10(wild / clean);
+    std::printf("  loudness: repeats at Mould 1 vs 0: %.1f dB\n", db);
+    check(std::fabs(db) <= 4, "10 mould changes the repeats' loudness");
 }
 
 // Below 100% feedback every tail dies away: drive must not add loop gain.
@@ -220,7 +236,7 @@ void test_stable() {
     const double amounts[3] = {0.9, 0.95, 0.98};  // 1.0 is marginal by design: Feedback is the loop gain
     for (unsigned k = 0; k < 3; ++k) {
         noise_seed = 3;
-        Run run(amounts[k], 1.0);
+        Run run(amounts[k], 1.0, 5, 1.0);  // Mould 1: resonance and drive at their wildest
         run.play(44100 * 30, [](unsigned n, int) { return n < 22050 ? noise() : 0.0; });
         const double early = rms(run.l, 44100, 44100), late = rms(run.l, 44100 * 29, 44100);
         std::printf("  stable: feedback %.2f tail %.1f dB after 28 s\n", amounts[k], 20 * std::log10(late / early + 1e-12));
@@ -246,22 +262,27 @@ Pitch pitch_trace(const std::vector<double>& x, unsigned from, unsigned n) {
     return p;
 }
 
-// Erosion: past feedback 0.6, repeats come back with stretches eaten out; at 0.6 they are whole.
-// Measured as the 10th-percentile / median 5 ms level across the third repeat of a long noise burst.
-double holes(double fb) {
+// Erosion: at Mould 1 some repeats come back with stretches eaten out; at Mould 0 none are. Measured
+// per repeat as the 10th-percentile / median 5 ms level across a long noise burst's repeat, and the
+// deepest over 20 s of repeats is compared.
+double holes(double mould) {
     noise_seed = 11;
-    Run run(fb, 0.5);
-    run.play(kDotted8 * 4, [](unsigned n, int) { return n < 14000 ? noise() : 0.0; });
-    std::vector<double> slices;
-    for (unsigned from = kDotted8 * 3 + 1000; from + 220 < kDotted8 * 3 + 13000; from += 220) slices.push_back(rms(run.l, from, 220));
-    std::sort(slices.begin(), slices.end());
-    return slices[slices.size() / 10] / slices[slices.size() / 2];
+    Run run(0.95, 0.5, 5, mould);
+    run.play(44100 * 20, [](unsigned n, int) { return n < 14000 ? noise() * 0.5 : 0.0; });  // one burst: fresh input would refill the holes
+    double deepest = 1;
+    for (unsigned rep = 4; rep < 44100 * 20 / kDotted8 - 1; ++rep) {
+        std::vector<double> slices;
+        for (unsigned from = kDotted8 * rep + 1000; from + 220 < kDotted8 * rep + 13000; from += 220) slices.push_back(rms(run.l, from, 220));
+        std::sort(slices.begin(), slices.end());
+        deepest = std::fmin(deepest, slices[slices.size() / 10] / (slices[slices.size() / 2] + 1e-12));
+    }
+    return deepest;
 }
 
 void test_erosion() {
-    const double whole = holes(0.6), eaten = holes(1.0);
-    std::printf("  erosion: third repeat's quiet/median level %.2f at feedback 0.6, %.2f at 1.0\n", whole, eaten);
-    check(eaten < whole * 0.7, "13 erosion: no stretches eaten at feedback 1.0");
+    const double whole = holes(0.0), eaten = holes(1.0);
+    std::printf("  erosion: deepest quiet/median level over 20 s %.2f at Mould 0, %.2f at Mould 1\n", whole, eaten);
+    check(eaten < whole * 0.7, "13 erosion: no stretches eaten at Mould 1");
 }
 
 // Clean repeats: at the defaults (1/8d, 60%, tone 35) a dub echo keeps its attack. A click's third
@@ -278,14 +299,14 @@ double compact(const std::vector<double>& x, unsigned from, unsigned n) {
 }
 
 void test_clean() {
-    Run run(0.6, 0.35);
+    Run run(0.6, 0.35, 5, 0.0);  // Mould 0: clean-ish
     run.play(kDotted8 * 4, [](unsigned n, int c) { return n == 0 && c == 0 ? 0.9 : 0.0; });
     const double third = compact(run.l, kDotted8 * 3 - 2000, 6000);
-    Run pushed(1.0, 0.35);
+    Run pushed(1.0, 0.35, 5, 1.0);
     pushed.play(kDotted8 * 4, [](unsigned n, int c) { return n == 0 && c == 0 ? 0.9 : 0.0; });
-    std::printf("  clean: click's third repeat within 5 ms of its peak: %.0f%% at 60%%, %.0f%% at 100%%\n",
+    std::printf("  clean: click's third repeat within 5 ms of its peak: %.0f%% at Mould 0, %.0f%% at Mould 1, 100%%\n",
                 100 * third, 100 * compact(pushed.l, kDotted8 * 3 - 2000, 6000));
-    check(third >= .7, "14 clean: default repeats wash out");
+    check(third >= .7, "14 clean: Mould 0 repeats wash out");
 }
 
 // A quiet send's repeats are the loud send's, scaled: the line keeps its resolution at any level
@@ -298,7 +319,7 @@ void test_quiet() {
             return level * env * (std::sin(2 * pi * (c ? 330 : 220) * t) + 0.5 * std::sin(2 * pi * 1760 * t));
         };
     };
-    Run loud(0.6, 0.35), quiet(0.6, 0.35);
+    Run loud(0.6, 0.35, 5, 0.0), quiet(0.6, 0.35, 5, 0.0);  // Mould 0: the line's precision, not drive
     loud.play(kDotted8 * 6, burst(0.0316));
     quiet.play(kDotted8 * 6, burst(0.0316 / 64));
     double signal = 0, error = 0;
@@ -327,12 +348,12 @@ opxy::u32 fnv(const Run& run) {
 }
 void test_golden() {
     static const Golden cases[] = {
-        {"defaults", .6, .35, 5, .5, false, 0x47d5ca20},     {"tone 0", .6, 0, 5, .5, false, 0x0b2d0eee},
-        {"tone 1", .6, 1, 5, .5, false, 0x8ac6eb42},        {"feedback 0", 0, .35, 5, .5, false, 0x978707bf},
-        {"feedback 0.9", .9, .35, 5, .5, false, 0x4571984c}, {"feedback 1.0", 1, .35, 5, .5, false, 0x658e6bdb},
-        {"feedback 1.05", 1.05, .6, 5, .5, false, 0xc2064bff}, {"1/32", .6, .35, 0, .5, false, 0x417393ee},
-        {"1/2", .7, .35, 7, .5, false, 0xa70900f8},          {"tempo change", .6, .35, 5, .5, true, 0xc8777ad7},
-        {"quiet send", .6, .35, 5, .0005, false, 0x1758a07c},
+        {"defaults", .6, .35, 5, .5, false, 0x1022bfac},     {"tone 0", .6, 0, 5, .5, false, 0x27b04b14},
+        {"tone 1", .6, 1, 5, .5, false, 0x24ed7aeb},        {"feedback 0", 0, .35, 5, .5, false, 0xe96603db},
+        {"feedback 0.9", .9, .35, 5, .5, false, 0x6cdb2a1f}, {"feedback 1.0", 1, .35, 5, .5, false, 0xca548332},
+        {"feedback 1.05", 1.05, .6, 5, .5, false, 0x73bf8a76}, {"1/32", .6, .35, 0, .5, false, 0xd8a69b8b},
+        {"1/2", .7, .35, 7, .5, false, 0x56ef59a9},          {"tempo change", .6, .35, 5, .5, true, 0x5be74577},
+        {"quiet send", .6, .35, 5, .0005, false, 0x02d18098},
     };
     bool ok = true;
     for (const Golden& g : cases) {
@@ -378,7 +399,7 @@ int main() {
     test_decay();
     test_outside();
     test_time_change();
-    test_smear();
+    test_mould();
     test_warble();
     test_drive_loudness();
     test_stable();
