@@ -8,8 +8,7 @@
 // Three ideas come from Chase Bliss's CHOMPI firmware (MIT, see NOTICE), ported
 // from float to fixed point: the allpass diffusers of Emilie Gillet's reverb
 // (fx_engine.h / reverb.h, MIT) as a smear inside the loop, Warble.h's random
-// tape wow, and the stmlib peak limiter plus loudness-matched drive of
-// limiter.h / DSPEngine::ApplyFx.
+// tape wow, and the stmlib peak limiter of limiter.h / DSPEngine::ApplyFx.
 namespace diffusion {
 namespace {
 using opxy::i32;
@@ -78,12 +77,13 @@ const i32 kResonant[17 * 5][4] = {
     {546466360, 625622635, 716244787, 2147483647}, {657783580, 753064281, 862146500, 1626825117}, {744849788, 852742128, 976262796, 1039646159}, {797638714, 913177590, 1045452404, 705817023}, {826942200, 946725719, 1083860018, 532661235},
 };
 
-// The mould (Mould control): a 40-cell Gray-Scott ring, 8 cells per effect. Spots seeded at random
-// grow, wander, split and die, and each effect follows the activity in its cells, so warble, smear,
-// drive, resonance and erosion swell and fade in turn. Depth = floor + mould × activity × range: at
-// Mould 0 only the floors remain (a gentle, never quite clean tape echo).
-enum Effect { e_warble, e_smear, e_drive, e_resonance, e_erosion };
-const i32 kMouldSeeds = 120000000;  // per ring step at Mould 1, Q31: ~7 seeds a second at 1/8d
+// The mould (Mould control): a 16-cell Gray-Scott ring, 8 cells per effect. Spots seeded at random
+// grow, wander, split and die, and each effect follows the activity in its cells, so warble and
+// resonance swell and fade in turn. Depth = floor + mould × activity × range: at Mould 0 only the
+// floors remain (a gentle, never quite clean tape echo). Erosion is always on, as deep as Mould; a
+// second, slower ring moves the background shifts: orbit, wear and bloom (the smear, which costs CPU only then).
+enum Effect { e_warble, e_resonance };
+const i32 kMouldSeeds = 48000000;  // per ring step at Mould 1, Q31: ~3 seeds a second at 1/8d (as 7 were over 40 cells)
 
 // Warble.h: retrigger (0.1 + 2·tone) times a second, per block; glide up to 1e-4 a sample.
 // Chompi's 30·tone is its rate at full warble; here it stepped the pitch ~5 cents per period.
@@ -152,6 +152,13 @@ i32 limiter_gain(i32 peak) {
 }
 
 u32 next(u32 seed) { return seed * 1103515245u + 12345u; }  // Warble.h's generator
+
+// sin(pi x) for a phase as a signed Q31 x, parabolic (under 6% off), Q15: a slow LFO.
+i32 sine(u32 phase) {
+    const i32 x = static_cast<i32>(phase) >> 16, a = x < 0 ? -x : x;
+    const i32 y = (x * (32768 - a)) >> 13;
+    return y > 32767 ? 32767 : y < -32767 ? -32767 : y;
+}
 
 // Per-block taps. A block's tap moves at most ~22 frames, so its 64 reads span under 128 frames: decode
 // that span once (one written check and one shift word per frame), then interpolate branch-free.
@@ -270,6 +277,7 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     if (!state.primed) {
         for (u32 i = 0; i < smear_words; ++i) smear_l[i] = 0;  // both lines: read only what we wrote
         for (u32 c = 0; c < mould_cells; ++c) { mould_u[c] = 32767; mould_v[c] = 0; }
+        for (u32 c = 0; c < 2 * shift_cells; ++c) mould_v[mould_cells + c] = c < shift_cells ? 32767 : 0;  // shift ring: 24 u, then 24 v
         state.smooth_fb = feedback;
         state.smooth_tone = tone;
         state.smooth_mould = mould_amount;
@@ -311,13 +319,41 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
         }
         ring_step(mould_u, mould_v, mould_cells);
     }
-    i32 share[5];
-    for (u32 e = 0; e < 5; ++e) {
+    i32 share[mould_regions];
+    for (u32 e = 0; e < mould_regions; ++e) {
         i32 sum = 0;
         for (u32 c = e * 8; c < e * 8 + 8; ++c) sum += mould_v[c];
         const i32 active = (sum >> 3) * 3 > 32767 ? 32767 : (sum >> 3) * 3;
         state.activity[e] = static_cast<opxy::i16>(state.activity[e] + ((active - state.activity[e]) >> 6));
         share[e] = ((mould >> 16) * state.activity[e]) >> 15;
+    }
+    // Background shifts: a slow 24-cell ring after the mould ring in scratch, 8 cells each for orbit,
+    // wear and bloom, stepped every 32 blocks and seeded rarely by its own random. Each region's
+    // activity glides every block (~0.4 s), so a shift fades in and out over seconds, never as an event.
+    i32 drift[3];
+    {
+        opxy::i16* const gu = mould_v + mould_cells;
+        opxy::i16* const gv = gu + shift_cells;
+        if (++state.beat_clock % 32 == 0) {
+            state.shift_seed = next(state.shift_seed);
+            if (static_cast<i32>(state.shift_seed >> 1) < multiply(mould, 50000000)) {  // ~0.5 seeds a second at Mould 1
+                state.shift_seed = next(state.shift_seed);
+                const u32 c = ((state.shift_seed >> 16) * shift_cells) >> 16, d = c + 1 == shift_cells ? 0 : c + 1;
+                gv[c] = gv[d] = 26214;
+                if (gu[c] > 13107) gu[c] = 13107;
+                if (gu[d] > 13107) gu[d] = 13107;
+            }
+            ring_step(gu, gv, shift_cells);
+            for (u32 k = 0; k < 3; ++k) {
+                i32 sum = 0;
+                for (u32 c = k * 8; c < k * 8 + 8; ++c) sum += gv[c];
+                state.shift_target[k] = (sum >> 3) * 3 > 32767 ? 32767 : (sum >> 3) * 3;
+            }
+        }
+        for (u32 k = 0; k < 3; ++k) {
+            state.shift_activity[k] += (state.shift_target[k] - state.shift_activity[k]) >> 8;
+            drift[k] = ((mould >> 16) * state.shift_activity[k]) >> 15;
+        }
     }
 
     // Warble: now and then a new random depth and a random glide toward it; depth × (0.3 + 1.2 × its
@@ -342,25 +378,25 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     // Loop coefficients, per block, from Feedback, Tone and each effect's share of the mould.
     const i32 highpass = kHighpass80 + multiply(fb, kHighpass300 - kHighpass80);
     const i32 fb_q30 = multiply(fb, kFeedbackRange);
-    // Smear: allpass strength 0.4 × its share, on above 20% share, off again below 10%: it takes turns
-    // (and costs CPU only then) instead of running under everything.
-    const bool smear_was = state.smear != 0, smear_on = share[e_smear] > (smear_was ? 3277 : 6554);
+    // Bloom: the smear's allpasses at 0.6 × its share, on above 20% share, off again below 10%. It follows
+    // the slow ring, so the repeats diffuse into a wash for seconds and sharpen again (and the smear costs
+    // CPU only then).
+    const i32 smear_share = drift[2], smear_depth = 39321;
+    const bool smear_was = state.smear != 0, smear_on = smear_share > (smear_was ? 3277 : 6554);
     state.smear = smear_on;
-    const i32 kap = smear_on ? share[e_smear] * 26214 : 0;
-    // Drive 1 + 1.7 × (0.1 + 0.9 × its share), with 1/drive makeup: unity for small signals, saturation
-    // only on peaks (Chompi's makeup curve left the loop gain above 1). A divide per block.
-    const i32 drive_amount = 3277 + ((share[e_drive] * 29491) >> 15);
-    const i32 drive_q28 = (1 << 28) + drive_amount * 13926;
-    const u32 inverse = (0x80000000u / static_cast<u32>(drive_q28 >> 13)) << 15;
-    const i32 makeup = inverse > static_cast<u32>(kMaximum) ? kMaximum : static_cast<i32>(inverse);
+    const i32 kap = smear_on ? smear_share * smear_depth : 0;
     // Resonant low-pass: corner by Tone (17 steps), Q from .71 (no peak) by its share (5 steps, up to 4 at
     // Tone 0, none at Tone 1: a peak up where the echo can't carry it would starve a 105% throw):
     // bilinear. Its 1/peak keeps Feedback the loop gain at the resonance; no floor, so Mould 0 keeps the
     // full band.
     const i32 resonance = multiply(share[e_resonance] << 16, kMaximum - tn) >> 16;
-    const u32 ti = static_cast<u32>(tn >> 27), qi4 = static_cast<u32>(resonance) * 4;
+    i32 tone_f = tn;  // the loop low-pass's Tone
+    // Wear: the corner sinks by up to 0.3 of Tone's range as its region swells (and the level dips, below).
+    tone_f -= multiply(drift[1] << 16, 644245094);
+    tone_f = tone_f < 0 ? 0 : tone_f;
+    const u32 ti = static_cast<u32>(tone_f >> 27), qi4 = static_cast<u32>(resonance) * 4;
     const u32 qi = (qi4 >> 15) > 3 ? 3 : qi4 >> 15;
-    const i32 tf = (tn & 0x7ffffff) << 4, qf = static_cast<i32>((qi4 - (qi << 15)) << 16);
+    const i32 tf = (tone_f & 0x7ffffff) << 4, qf = static_cast<i32>((qi4 - (qi << 15)) << 16);
     i32 coef[4];
     for (u32 k = 0; k < 4; ++k) {
         const u32 at = ti * 5 + qi, up = (ti + 1) * 5 + qi;
@@ -383,7 +419,6 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     const i32 compensation_q29 = corner[0] + multiply(corner[1] - corner[0], tf);
     // Limiter gain toward threshold / peak (a divide per block, only above the threshold), ramped.
     const i32 aim = limiter_gain(state.peak);
-    const i32 gain_step = (aim - state.gain) >> 6;
 
     // Pass 1: keep the send input; this block's line words are written at the end.
     for (unsigned i = 0; i < opxy::block_frames; ++i) { send_l[i] = left[i]; send_r[i] = right[i]; }
@@ -403,11 +438,11 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     state.offset_l = end_l;
     state.offset_r = end_r;
 
-    // Pass 3: the loop at half scale: [smear] → HP → resonant LP → limiter → drive, back into the line;
+    // Pass 3: the loop at half scale: [smear] → HP → resonant LP → [orbit] → limiter and erosion → soft clip, back into the line;
     // one stage a pass. The smear comes first (it and the filters are linear, so the order is free):
     // on, the loop reads 1206 frames later, which its allpasses give back; switching on or off
     // crossfades across one block, so the jump in read point never clicks.
-    const i32 level_plain = multiply(multiply(makeup, fb_q30), compensation_q29) * 2;  // Q29, at most ~3.1
+    const i32 level_plain = multiply(fb_q30, compensation_q29) * 2;  // Q29, at most ~3.1
     u32 ptr = state.smear_ptr;
     if (smear_on || smear_was) {
         if (!taps<true, true>(loop_l, 1, dec, out_l, line, shifts, frames, write, written) ||
@@ -419,22 +454,30 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
                 now = now + 1 == frames ? 0 : now + 1;
             }
         }
-        // Gillet's allpass: acc = x + k·tail; write acc; out = tail − k·acc.
-        for (unsigned i = 0; i < opxy::block_frames; ++i) {
-            i32 yl = loop_l[i], yr = loop_r[i];
-            ptr = (ptr - 1) & kSmearMask;
-            for (unsigned d = 0; d < 4; ++d) {
-                const u32 at = (ptr + kSmearBase[d] + kSmearLength[d] - 1) & kSmearMask;
-                const i32 tl = smear_l[at], tr = smear_r[at];
-                const i32 al = add(yl, multiply(tl, kap)), ar = add(yr, multiply(tr, kap));
-                const u32 head = (ptr + kSmearBase[d]) & kSmearMask;
-                smear_l[head] = al;  // 32-bit: 16-bit storage re-quantised every pass
-                smear_r[head] = ar;
-                yl = add(tl, -multiply(al, kap));
-                yr = add(tr, -multiply(ar, kap));
+        // Gillet's allpass: acc = x + k·tail; write acc; out = tail − k·acc. A stage at a time over the
+        // block: each reads >= 149 samples back and owns its own stretch of the ring, so the order is free
+        // (bit-exact with sample by sample). Runs split where a pointer wraps: no masks in the inner loop.
+        for (unsigned d = 0; d < 4; ++d) {
+            u32 head = (ptr - 1 + kSmearBase[d]) & kSmearMask, at = (head + kSmearLength[d] - 1) & kSmearMask;
+            for (unsigned i = 0; i < opxy::block_frames;) {
+                const u32 room = (head < at ? head : at) + 1, left_over = opxy::block_frames - i;
+                const unsigned n = left_over < room ? left_over : room;
+                i32* const hl = smear_l + head; i32* const hr = smear_r + head;
+                const i32* const tl_ = smear_l + at; const i32* const tr_ = smear_r + at;
+                for (unsigned k = 0; k < n; ++k) {
+                    const i32 tl = tl_[-static_cast<i32>(k)], tr = tr_[-static_cast<i32>(k)];
+                    const i32 al = add(loop_l[i + k], multiply(tl, kap)), ar = add(loop_r[i + k], multiply(tr, kap));
+                    hl[-static_cast<i32>(k)] = al;  // 32-bit: 16-bit storage re-quantised every pass
+                    hr[-static_cast<i32>(k)] = ar;
+                    loop_l[i + k] = add(tl, -multiply(al, kap));
+                    loop_r[i + k] = add(tr, -multiply(ar, kap));
+                }
+                i += n;
+                head = (head - n) & kSmearMask;
+                at = (at - n) & kSmearMask;
             }
-            loop_l[i] = yl; loop_r[i] = yr;
         }
+        ptr = (ptr - opxy::block_frames) & kSmearMask;
         if (smear_on != smear_was) {  // crossfade the plain path in or out across the block
             for (unsigned i = 0; i < opxy::block_frames; ++i) {
                 const i32 w = static_cast<i32>(i + 1), in = smear_on ? w : 64 - w;
@@ -475,23 +518,37 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
         loop_r[i] = v2 * 2;
     }
     state.hp_r = hp; state.ic1_r = i1; state.ic2_r = i2;
+    // Orbit: each pass turns the loop's stereo pair by up to ±0.6 rad on a 14 s LFO, so repeats wander
+    // between the sides (and between the two read times) and drift back. A rotation: no gain. Under
+    // 0.002 rad it is skipped, which is most of the time at low Mould.
+    state.orbit_phase += 434000;  // 0.07 Hz
+    const i32 turn = ((drift[0] * sine(state.orbit_phase)) >> 15) * 39321;  // Q31 rad
+    if (magnitude(turn) > 4294967) {
+        const i32 turn2 = multiply(turn, turn);
+        const i32 c = kMaximum - (turn2 >> 1), s = turn - multiply(multiply(turn2, turn), 357913941);
+        for (unsigned i = 0; i < opxy::block_frames; ++i) {
+            const i32 l = loop_l[i], r = loop_r[i];
+            loop_l[i] = multiply(l, c) - multiply(r, s);
+            loop_r[i] = multiply(l, s) + multiply(r, c);
+        }
+    }
 
-    // Erosion: its share of the mould, from 5% (below that it can't be heard). Off, its field rests (the
-    // shared random still advances), every stretch keeps the plain constant and the loop needs no
-    // renormalising.
-    const i32 erosion = share[e_erosion] > 1638 ? share[e_erosion] << 16 : 0;
+    // Erosion, always on and as deep as Mould from 5% (below that it can't be heard). Its field rests
+    // under that (the shared random still advances) and the loop needs no renormalising.
+    const i32 erosion = mould > (1638 << 16) ? mould : 0;
     const i32 erosion_q15 = erosion >> 16;
     const bool step = (state.primed ^= 2) & 2;
     i32 renorm_q30 = static_cast<i32>((0x40000000u / 32767u) << 15);  // keep 1: the constant below
     if (erosion) {
         if (step) erode_step(state, erosion);
-        // Keep the loop's average gain: what the eaten stretches lose, the surviving fragments carry,
-        // so Feedback still means loop gain and a 105% throw still runs away (a divide per block).
+        // What the eaten stretches lose, the surviving fragments carry back, but only half of it: what
+        // the mould eats partly stays eaten, so tails decay (a divide per block).
         i32 mean_u = 0;
         for (u32 c = 0; c < erode_cells; ++c) mean_u += state.erode_u[c];
         mean_u >>= 6;
         const u32 mean_keep = static_cast<u32>(32767 - ((erosion_q15 * (32767 - mean_u)) >> 15));
         renorm_q30 = static_cast<i32>((0x40000000u / mean_keep) << 15);
+        renorm_q30 = (1 << 30) + ((renorm_q30 - (1 << 30)) >> 1);
     } else if (step) {
         state.seed = next(state.seed);  // erode_step's draw: never seeds at erosion 0
     }
@@ -499,64 +556,48 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     const u32 period = static_cast<u32>(state.time >> 8);
     const u32 erode_step_q24 = (erode_cells << 24) / (period ? period : 1);
     const i32 level_q28 = multiply(level_plain, renorm_q30);  // erosion's renormalising can take it past 4 (Q29)
-    const i32 level = (level_q28 > 0x3fffffff ? 0x3fffffff : level_q28) * 2;  // Q29
+    i32 level = (level_q28 > 0x3fffffff ? 0x3fffffff : level_q28) * 2;  // Q29
+    level = multiply(level, (32767 - ((drift[1] * 12124) >> 15)) << 16);  // wear: down to -4 dB, worn stretches fade sooner
 
-    // Limiter: the loop's two channels share one peak (a serial chain, so its own short pass).
-    i32 peak = state.peak;
+    // Erosion's keep, 1 − erosion·(1 − u) (Q15), at the block's two ends. A cell spans ~11 frames even at
+    // 1/32, and the keep ramps across the block together with the limiter's gain: one multiplier a sample.
+    const u32 ring_mask = (erode_cells << 24) - 1;
+    const u32 pos0 = state.erode_pos, pos1 = (pos0 + erode_step_q24 * opxy::block_frames) & ring_mask;
+    state.erode_pos = pos1;
+    i32 keep[2] = {32767, 32767};
+    if (erosion_q15) {
+        const u32 ends[2] = {pos0, pos1};
+        for (u32 k = 0; k < 2; ++k) {
+            const u32 cell = ends[k] >> 24;
+            const i32 u0 = state.erode_u[cell], u1 = state.erode_u[(cell + 1) & (erode_cells - 1)];
+            const i32 u = u0 + (((u1 - u0) * static_cast<i32>((ends[k] >> 9) & 0x7fff)) >> 15);
+            keep[k] = 32767 - ((erosion_q15 * (32767 - u)) >> 15);
+        }
+    }
+    const i32 g0 = multiply(state.gain, keep[0] << 16), g1 = multiply(aim, keep[1] << 16);
+    const i32 g_step = (g1 - g0) >> 6;
+    state.gain = aim;
+
+    // One pass: the limiter's peak (its gain this block came from the last one's), gain × keep, the
+    // soft clip and level; then the send plus four times the loop, soft-clipped, and each channel's peak
+    // for the line's block shift. Half scale × gain / 8 → ±1 at 2^27, then Q31 for the clip.
+    i32 peak = state.peak, most_l = 0, most_r = 0;
     for (unsigned i = 0; i < opxy::block_frames; ++i) {
-        const i32 ml = magnitude(loop_l[i]), mr = magnitude(loop_r[i]);
+        const i32 yl = loop_l[i], yr = loop_r[i];
+        const i32 ml = magnitude(yl), mr = magnitude(yr);
         const i32 m = ml > mr ? ml : mr;
         peak += multiply(m - peak, m > peak ? kAttack : kRelease);
-    }
-    state.peak = peak;
-
-    // Gain ramp (closed form: no carried state), drive, soft clip and level; with erosion off its
-    // constant keep folds in here. Half scale × gain × drive/8 → ±1 at 2^27, then Q31 for the clip.
-    const i32 gain0 = state.gain;
-    state.gain = aim;
-    u32 erode_pos = state.erode_pos;
-    if (erosion_q15) {
-        for (unsigned i = 0; i < opxy::block_frames; ++i) {
-            const i32 gain = gain0 + gain_step * static_cast<i32>(i + 1);
-            const i32 dl = clamp(multiply(multiply(loop_l[i], gain), drive_q28), (1 << 27) - 1) * 16;
-            const i32 dr = clamp(multiply(multiply(loop_r[i], gain), drive_q28), (1 << 27) - 1) * 16;
-            loop_l[i] = multiply(sat(dl), level);
-            loop_r[i] = multiply(sat(dr), level);
-        }
-        // Erosion: this stretch of the period keeps 1 − erosion·(1 − u) of the loop.
-        for (unsigned i = 0; i < opxy::block_frames; ++i) {
-            erode_pos = (erode_pos + erode_step_q24) & ((erode_cells << 24) - 1);
-            const u32 cell = erode_pos >> 24;
-            const i32 u0 = state.erode_u[cell], u1 = state.erode_u[(cell + 1) & (erode_cells - 1)];
-            const i32 u = u0 + (((u1 - u0) * static_cast<i32>((erode_pos >> 9) & 0x7fff)) >> 15);
-            const i32 keep = (32767 - ((erosion_q15 * (32767 - u)) >> 15)) * 65536;
-            loop_l[i] = multiply(loop_l[i], keep);
-            loop_r[i] = multiply(loop_r[i], keep);
-        }
-    } else {
-        erode_pos = (erode_pos + erode_step_q24 * opxy::block_frames) & ((erode_cells << 24) - 1);
-        for (unsigned i = 0; i < opxy::block_frames; ++i) {
-            const i32 gain = gain0 + gain_step * static_cast<i32>(i + 1);
-            const i32 dl = clamp(multiply(multiply(loop_l[i], gain), drive_q28), (1 << 27) - 1) * 16;
-            const i32 dr = clamp(multiply(multiply(loop_r[i], gain), drive_q28), (1 << 27) - 1) * 16;
-            loop_l[i] = multiply(multiply(sat(dl), level), 32767 * 65536);
-            loop_r[i] = multiply(multiply(sat(dr), level), 32767 * 65536);
-        }
-    }
-    state.erode_pos = erode_pos;
-
-    // The send plus four times the loop, soft-clipped, then into the line: per channel scaled up to the
-    // block's own peak and rounded to 16 bits.
-    i32 most_l = 0, most_r = 0;
-    for (unsigned i = 0; i < opxy::block_frames; ++i) {
-        const i32 ll = loop_l[i], lr = loop_r[i];
+        const i32 g = g0 + g_step * static_cast<i32>(i + 1);
+        const i32 ll = multiply(sat(clamp(multiply(yl, g) >> 3, (1 << 27) - 1) * 16), level);
+        const i32 lr = multiply(sat(clamp(multiply(yr, g) >> 3, (1 << 27) - 1) * 16), level);
         const i32 xl = sat(add(send_l[i], add(add(ll, ll), add(ll, ll))));
         const i32 xr = sat(add(send_r[i], add(add(lr, lr), add(lr, lr))));
         send_l[i] = xl; send_r[i] = xr;
-        const i32 ml = magnitude(xl), mr = magnitude(xr);
-        most_l = ml > most_l ? ml : most_l;
-        most_r = mr > most_r ? mr : most_r;
+        const i32 al = magnitude(xl), ar = magnitude(xr);
+        most_l = al > most_l ? al : most_l;
+        most_r = ar > most_r ? ar : most_r;
     }
+    state.peak = peak;
     const u32 shift_l = headroom(most_l), shift_r = headroom(most_r);
     shifts[write >> 6] = static_cast<i32>(shift_l << 16 | shift_r);
     for (unsigned i = 0; i < opxy::block_frames; ++i)

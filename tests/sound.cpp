@@ -91,7 +91,7 @@ void test_timing() {
         if (std::fabs(run.l[i]) > 0.1) first = i;
     std::printf("  timing: first repeat at %u (expect %u)\n", first, kDotted8);
     check(first + 16 >= kDotted8 && first <= kDotted8 + 16, "1 timing");
-    // Later repeats stay on the beat too: Mould 0 (plain) and Mould 1 (the smear cycling, resonance).
+    // Later repeats stay on the beat too: Mould 0 (plain) and Mould 1 (bloom, resonance, erosion, orbit).
     const double amounts[2] = {0.6, 0.95};
     for (double fb : amounts) {
         const double mould = fb > 0.9 ? 1.0 : 0.0;
@@ -103,8 +103,14 @@ void test_timing() {
         for (unsigned i = kDotted8 * 3 - 3000; i < kDotted8 * 3 + 3000; ++i) most = std::fmax(most, std::fabs(loop.l[i]));
         unsigned at = 0;
         for (unsigned i = kDotted8 * 3 - 3000; i < kDotted8 * 3 + 3000 && !at; ++i) if (std::fabs(loop.l[i]) >= 0.3 * most) at = i;
-        std::printf("  timing: third repeat at %u at feedback %.2f, Mould %.0f (expect %u)\n", at, fb, mould, kDotted8 * 3);
-        check(at + 48 >= kDotted8 * 3 && at <= kDotted8 * 3 + 48, "1 timing: a later repeat drifts off the beat");
+        // At Mould 1 bloom spreads each repeat over ~±27 ms (its allpasses, delay-compensated: a deep one lets
+        // part through early), so there the repeat's energy centre is what must stay on the beat.
+        double energy = 0, moment = 0;
+        for (unsigned i = kDotted8 * 3 - 3000; i < kDotted8 * 3 + 3000; ++i) { energy += loop.l[i] * loop.l[i]; moment += loop.l[i] * loop.l[i] * i; }
+        const double centre = moment / energy;
+        std::printf("  timing: third repeat at %u (energy centre %.0f) at feedback %.2f, Mould %.0f (expect %u)\n", at, centre, fb, mould, kDotted8 * 3);
+        if (mould > 0) check(std::fabs(centre - kDotted8 * 3) <= 441, "1 timing: a later repeat's body drifts off the beat");
+        else check(at + 48 >= kDotted8 * 3 && at <= kDotted8 * 3 + 48, "1 timing: a later repeat drifts off the beat");
     }
 }
 
@@ -157,7 +163,7 @@ void test_outside() {
 }
 
 void test_time_change() {
-    Run run(0.6, 1.0, 5, 0.0);  // the delay's own glide; at higher Mould the drive's clipping adds steps of its own
+    Run run(0.6, 1.0, 5, 0.0);  // the delay's own glide; at higher Mould erosion's holes add steps of their own
     const auto sine = [](unsigned n, int) { return n < 44100 ? 0.5 * std::sin(2 * pi * 220 * n / fs) : 0.0; };
     run.play(44100 + kDotted8, sine);
     run.p[0] = division(6);  // 1/8 dotted → 1/4 mid-tail
@@ -169,15 +175,17 @@ void test_time_change() {
     check(step <= 0.25, "6 time change clicks");
 }
 
-// The mould cycles: at Mould 1 every effect has its turn within 30 s; at Mould 0 none does (the ring
-// is never seeded, so only the floors play).
+// The mould cycles: at Mould 1 every effect has its turn within 30 s, and so does each background shift
+// (orbit, wear, bloom; bloom runs the smear); at Mould 0 none does (no ring is ever seeded, so only the
+// floors play).
 struct Turns { unsigned turns[5]; unsigned smear_blocks; };
 Turns mould_turns(double mould) {
     Run run(0.6, 0.35, 5, mould);
     Turns t = {{0, 0, 0, 0, 0}, 0};
     for (unsigned block = 0; block < 44100 * 30 / 64; ++block) {
         run.play(64, [](unsigned n, int) { return (n % 22050) < 2205 ? noise() * 0.5 : 0.0; });
-        for (unsigned e = 0; e < 5; ++e) t.turns[e] += run.state.activity[e] > 8192;
+        for (unsigned e = 0; e < 2; ++e) t.turns[e] += run.state.activity[e] > 8192;
+        for (unsigned e = 0; e < 3; ++e) t.turns[2 + e] += run.state.shift_activity[e] > 8192;
         t.smear_blocks += run.state.smear;
     }
     return t;
@@ -185,7 +193,7 @@ Turns mould_turns(double mould) {
 
 void test_mould() {
     const Turns wild = mould_turns(1.0), clean = mould_turns(0.0);
-    std::printf("  mould: blocks active at Mould 1 (warble smear drive resonance erosion) %u %u %u %u %u, smear on %u;"
+    std::printf("  mould: blocks active at Mould 1 (warble resonance; orbit wear bloom) %u %u %u %u %u, smear on %u;"
                 " at Mould 0 %u %u %u %u %u\n", wild.turns[0], wild.turns[1], wild.turns[2], wild.turns[3], wild.turns[4],
                 wild.smear_blocks, clean.turns[0], clean.turns[1], clean.turns[2], clean.turns[3], clean.turns[4]);
     bool all = wild.smear_blocks > 0, none = clean.smear_blocks == 0;
@@ -213,8 +221,8 @@ void test_warble() {
     check(highest - lowest > 256 * 10, "9 warble does not move");
 }
 
-// The repeats' loudness across Mould: drive's makeup and the gain compensation keep wild repeats about
-// as loud as clean ones (over 20 s, so the cycling averages out).
+// The repeats' loudness across Mould: the gain compensation and erosion's renormalising keep wild repeats
+// about as loud as clean ones (over 20 s, so the cycling averages out).
 double repeats_level(double mould) {
     noise_seed = 1;
     Run run(0.6, 0.5, 5, mould);
@@ -224,19 +232,19 @@ double repeats_level(double mould) {
     return sum / 40;
 }
 
-void test_drive_loudness() {
+void test_loudness() {
     const double clean = repeats_level(0.0), wild = repeats_level(1.0);
     const double db = 20 * std::log10(wild / clean);
     std::printf("  loudness: repeats at Mould 1 vs 0: %.1f dB\n", db);
     check(std::fabs(db) <= 4, "10 mould changes the repeats' loudness");
 }
 
-// Below 100% feedback every tail dies away: drive must not add loop gain.
+// Below 100% feedback every tail dies away: nothing in the mould may add loop gain.
 void test_stable() {
     const double amounts[3] = {0.9, 0.95, 0.98};  // 1.0 is marginal by design: Feedback is the loop gain
     for (unsigned k = 0; k < 3; ++k) {
         noise_seed = 3;
-        Run run(amounts[k], 1.0, 5, 1.0);  // Mould 1: resonance and drive at their wildest
+        Run run(amounts[k], 1.0, 5, 1.0);  // Mould 1: resonance, bloom and erosion at their wildest
         run.play(44100 * 30, [](unsigned n, int) { return n < 22050 ? noise() : 0.0; });
         const double early = rms(run.l, 44100, 44100), late = rms(run.l, 44100 * 29, 44100);
         std::printf("  stable: feedback %.2f tail %.1f dB after 28 s\n", amounts[k], 20 * std::log10(late / early + 1e-12));
@@ -319,7 +327,7 @@ void test_quiet() {
             return level * env * (std::sin(2 * pi * (c ? 330 : 220) * t) + 0.5 * std::sin(2 * pi * 1760 * t));
         };
     };
-    Run loud(0.6, 0.35, 5, 0.0), quiet(0.6, 0.35, 5, 0.0);  // Mould 0: the line's precision, not drive
+    Run loud(0.6, 0.35, 5, 0.0), quiet(0.6, 0.35, 5, 0.0);  // Mould 0: the line's precision, not the mould
     loud.play(kDotted8 * 6, burst(0.0316));
     quiet.play(kDotted8 * 6, burst(0.0316 / 64));
     double signal = 0, error = 0;
@@ -348,12 +356,12 @@ opxy::u32 fnv(const Run& run) {
 }
 void test_golden() {
     static const Golden cases[] = {
-        {"defaults", .6, .35, 5, .5, false, 0x1022bfac},     {"tone 0", .6, 0, 5, .5, false, 0x27b04b14},
-        {"tone 1", .6, 1, 5, .5, false, 0x24ed7aeb},        {"feedback 0", 0, .35, 5, .5, false, 0xe96603db},
-        {"feedback 0.9", .9, .35, 5, .5, false, 0x6cdb2a1f}, {"feedback 1.0", 1, .35, 5, .5, false, 0xca548332},
-        {"feedback 1.05", 1.05, .6, 5, .5, false, 0x73bf8a76}, {"1/32", .6, .35, 0, .5, false, 0xd8a69b8b},
-        {"1/2", .7, .35, 7, .5, false, 0x56ef59a9},          {"tempo change", .6, .35, 5, .5, true, 0x5be74577},
-        {"quiet send", .6, .35, 5, .0005, false, 0x02d18098},
+        {"defaults", .6, .35, 5, .5, false, 0x8f2c06d2},     {"tone 0", .6, 0, 5, .5, false, 0x61b0c9ef},
+        {"tone 1", .6, 1, 5, .5, false, 0xd434f34e},        {"feedback 0", 0, .35, 5, .5, false, 0x1fd0e0ed},
+        {"feedback 0.9", .9, .35, 5, .5, false, 0xce22ddb7}, {"feedback 1.0", 1, .35, 5, .5, false, 0xd74b29ab},
+        {"feedback 1.05", 1.05, .6, 5, .5, false, 0xd2bc99f1}, {"1/32", .6, .35, 0, .5, false, 0x595d6ed4},
+        {"1/2", .7, .35, 7, .5, false, 0x4042db91},          {"tempo change", .6, .35, 5, .5, true, 0xb3c33176},
+        {"quiet send", .6, .35, 5, .0005, false, 0xabfd21f8},
     };
     bool ok = true;
     for (const Golden& g : cases) {
@@ -401,7 +409,7 @@ int main() {
     test_time_change();
     test_mould();
     test_warble();
-    test_drive_loudness();
+    test_loudness();
     test_stable();
     test_jitter();
     test_erosion();

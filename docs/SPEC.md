@@ -66,7 +66,7 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
 ```
 in    = send input (Q31)
 rd    = fractional read at (write − offset − warble), linear interpolation
-loop  = HP1(rd) → LP1 → smear (4 allpasses) → limiter → sat(drive · loop) · makeup
+loop  = bloom (4 allpasses, when on) → HP1 → resonant LP → orbit → limiter × erosion keep → sat(loop)  (§5a)
 write = sat(in + loop × feedback)
 out   = rd
 ```
@@ -88,10 +88,8 @@ The loop runs at half scale. Four pieces follow Chase Bliss's CHOMPI firmware
     drifted 27 ms late (test 1 now checks the third repeat).
 - **Limiter** (`limiter.h`, from stmlib): peak follower with attack 0.05 and release 0.0004 per
   sample; gain = 0.5 FS / peak above 0.5 FS, one reciprocal per block, ramped across the block.
-- **Drive** (`DSPEngine::ApplyFx`): drive rises from 1 at feedback 0.6 to 2.7 at 1.05, with makeup
-  `1/drive`. Chompi's output curve `1 − 0.7 · sat(0.4 · (drive − 1))` was tried first and left the
-  loop gain at about 1.5 at 90% feedback, so tails never decayed. `1/drive` keeps small signals at
-  unity and only saturates peaks.
+- **Drive** (`DSPEngine::ApplyFx`, removed in revision 8): was 1..2.7 with `1/drive` makeup (Chompi's
+  output curve had left the loop gain at about 1.5 at 90% feedback). Only the soft clip remains.
 - **Peak compensation** (a fix to this spec): one-pole HP at fh and LP at fl peak at `fl/(fl + fh)`,
   only 0.67 at tone 0, so as first written 105% could never run away. The loop is scaled by
   `1 + fh/fl` (a 17-entry 600/fl table by tone), so Feedback is the loop gain at the passband peak.
@@ -116,34 +114,46 @@ The loop runs at half scale. Four pieces follow Chase Bliss's CHOMPI firmware
 - All coefficients from tables or computed once per block (two divides per block); no float, no
   64-bit, no per-sample divide.
 
-## 5a. The mould (2026-11-03, supersedes the Feedback knees above)
+## 5a. The mould (revision 8, 2026-11-05; supersedes the Feedback knees above)
 
-The CHOMPI effects no longer wait for Feedback knees. A **40-cell Gray-Scott ring** (Q15; F .035, k .062,
-Du .2, Dv .1), kept in the buffer's scratch area, has 8 cells for each of five effects: **warble, smear,
-drive, resonance, erosion**. It steps every other block (every fourth from 1/4 up); spots are seeded at
-random at up to ~7 a second × Mould. Each effect's **activity** is its cells' mean v (×3, smoothed over
-~90 ms), and its **share** = Mould × activity. Spots grow, wander, split and die, so the effects swell and
-fade in turn. At Mould 0 the ring is never seeded: only the floors play (a gentle, never quite clean echo).
+Two Gray-Scott rings (Q15; F .035, k .062, Du .2, Dv .1) live in the buffer's scratch area. Each region's
+**activity** is its cells' mean v (×3, smoothed), and its **share** = Mould × activity. Spots grow, wander,
+split and die, so the effects swell and fade in turn. At Mould 0 neither ring is ever seeded: only the
+floors play (a gentle, never quite clean echo).
 
-- **Warble:** depth × (0.3 + 1.2 × share).
-- **Smear:** allpass strength 0.4 × share; on above a 20% share, off below 10% (hysteresis). It now runs
-  first in the loop (it and the filters are linear); on, the loop reads 1206 frames later; switching
-  crossfades across one block.
-- **Drive:** 1 + 1.7 × (0.1 + 0.9 × share), with 1/drive makeup (unity for small signals).
-- **Resonance:** the loop low-pass is a TPT state-variable filter (as Reaction's), corner by Tone,
-  Q from .71 to 4 by share × (1 − Tone) (none at Tone 1, where the echo couldn't carry the peak). Its
-  input is scaled by 1/peak and halved, so resonance shapes the repeats without adding loop gain.
-- **Erosion:** amount = share from 5% (the old 64-cell eating ring, unchanged).
+- **The mould ring** (16 cells: 8 for warble, 8 for resonance) steps every other block (every fourth from
+  1/4 up), seeded at up to ~3 a second × Mould, activity smoothed over ~90 ms.
+  - **Warble:** depth × (0.3 + 1.2 × share).
+  - **Resonance:** the loop low-pass is a TPT state-variable filter (as Reaction's), corner by Tone, Q from
+    .71 to 4 by share × (1 − Tone) (none at Tone 1, where the echo couldn't carry the peak). Its input is
+    scaled by 1/peak and halved, so resonance shapes the repeats without adding loop gain.
+- **The shift ring** (24 cells: 8 each for orbit, wear and bloom) steps every 32 blocks with its own
+  random, seeded at ~0.5 a second × Mould; activity glides every block (~0.4 s), so each shift fades in and
+  out over seconds and never plays as an event.
+  - **Orbit:** each pass rotates the loop's stereo pair by up to ±0.6 rad × share on a 14 s LFO, so repeats
+    wander between the sides (and the two read times) and back. A rotation adds no gain; under 0.002 rad it
+    is skipped.
+  - **Wear:** the low-pass's Tone sinks by up to 0.3 × share and the loop level dips up to −4 dB × share:
+    worn stretches dull and fade sooner, then recover.
+  - **Bloom (the smear):** the Gillet allpasses at strength 0.6 × share, on above a 20% share, off below
+    10% (hysteresis), first in the loop; on, the loop reads 1206 frames later, which the allpasses give
+    back on average (a deep bloom lets part of each repeat through up to ~27 ms early: the wash spreads
+    around the beat, its energy centre on it, test 1). Switching crossfades across one block. It costs CPU
+    only while on, and runs a stage at a time over the block (bit-exact with sample by sample).
+- **Erosion** is always on, amount = Mould from 5% (the 64-cell eating ring), renormalised by half: what it
+  eats partly stays eaten, so tails decay. Its keep is taken at the block's two ends and ramps across the
+  block together with the limiter's gain.
+- **No drive** (removed in revision 8 for CPU): the loop's soft clip `x − x³/3` stays as the safety net.
 - **Compensation:** a 17 × 5 × 5 table (tone × feedback × Q) of 1 / the loop's peak gain (high-pass ×
   resonant low-pass × 1/peak), so Feedback is the loop gain at its peak: tails decay below 100%, and a 105%
   throw runs away (bounded) at every Tone and Mould.
 
-## 6. State (344 bytes)
+## 6. State (404 bytes)
 
 See `core.h`: echo write index and `written`, smear pointer, slewed time and per-channel read
 offsets (Q8 frames), warble offset/target/glide and its random seed, the four loop filter states,
 limiter peak and gain, smoothed feedback and tone, the erosion ring (64 × u, v as i16) and its
-write-head position, and `primed` (bit 1 alternates blocks for the erosion step).
+write-head position, the mould and shift rings' smoothed activities, the shift ring's random and block counter, orbit's LFO phase, and `primed` (bit 1 alternates blocks for the erosion step).
 
 `initialize()` zeroes everything; the first `process` then clears the smear words and snaps the
 controls and offsets. It also runs on an engine reset, so keep it short.
@@ -151,12 +161,11 @@ controls and offsets. It also runs on an engine reset, so keep it short.
 ## 7. Sound tests
 
 Test 14: at Mould 0 a click's third repeat keeps ≥ 70% of its energy within 5 ms of its peak
-(clean-ish). Test 8 (mould): at Mould 1 every effect has its turn within 30 s; at Mould 0 none stirs.
+(clean-ish). Test 8 (mould): at Mould 1 every effect and shift has its turn within 30 s; at Mould 0 none stirs.
 Test 10: repeats at Mould 1 within 4 dB of Mould 0. Test 13: erosion eats stretches at Mould 1, not at 0.
-Test 1 measures a repeat's onset (the resonant low-pass rounds a click's peak ~1 ms late). Test 16 (golden): eleven fixed scenarios' exact output hashes; a CPU refactor must keep them. Test 15: a send at −66 dBFS repeats as the same send at −30 dBFS, scaled: repeats 2–5 differ
+Test 1 measures a repeat's onset (the resonant low-pass rounds a click's peak ~1 ms late) at Mould 0, and its energy centre at Mould 1 (bloom spreads it around the beat). Test 16 (golden): eleven fixed scenarios' exact output hashes; a CPU refactor must keep them. Test 15: a send at −66 dBFS repeats as the same send at −30 dBFS, scaled: repeats 2–5 differ
 by ≤ −60 dB (block floating point; the 16-bit line gave −13 dB). Tests 8–10 cover the CHOMPI additions: smear lowers the third repeat's crest factor at high
-feedback; warble retriggers and stays inside its depth; drive at 1.05 keeps the second repeat within
-3 dB (per unit feedback) of 0.9. Test 11: tails die away below 100% (0.9, 0.95, 0.98); 1.0 is marginal by design. Test 12: a 440 Hz repeat holds
+feedback; warble retriggers and stays inside its depth. Test 11: tails die away below 100% (0.9, 0.95, 0.98); 1.0 is marginal by design. Test 12: a 440 Hz repeat holds
 within 5 cents with under 1 cent between periods, and ±0.1 BPM tempo wobble moves it under 1 cent.
 
 ### Spec tests (`tests/`, run by `python open-xy/sdk.py test --machine diffusion`)
