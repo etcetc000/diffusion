@@ -100,7 +100,13 @@ const i32 kThird = 0x2aaaaaab;
 
 i32 control(i32 word) { return word < 0 ? 0 : word; }
 i32 clamp(i32 x, i32 limit) { return x > limit ? limit : x < -limit ? -limit : x; }
-i32 magnitude(i32 x) { return x < 0 ? (x == -kMaximum - 1 ? kMaximum : -x) : x; }
+// |x|, with the most negative value held at kMaximum. Branch-free (the sign mask flips and corrects; the
+// last step takes 0x80000000 to 0x7fffffff): the ternary form compiled to two jumps a call, four calls a
+// sample in the output pass.
+i32 magnitude(i32 x) {
+    const u32 s = static_cast<u32>(x >> 31), m = (static_cast<u32>(x) ^ s) - s;
+    return static_cast<i32>(m - (m >> 31));
+}
 
 // x − x³/3 on a ±1 value: unity for small signals, 2/3 at the rails.
 i32 sat(i32 x) { return x - multiply(multiply(multiply(x, x), x), kThird); }
@@ -180,11 +186,26 @@ bool taps(i32* out, i32 post, i32* dec, const Taps& t, const i32* line, const i3
     const i32 lo = -most - 1, hi = static_cast<i32>(opxy::block_frames) - 1 - least;  // relative to write
     if (hi - lo + 1 > static_cast<i32>(kSpan)) return false;
     u32 q = static_cast<u32>(static_cast<i32>(write) + lo + (static_cast<i32>(write) + lo < 0 ? static_cast<i32>(frames) : 0));
-    for (i32 rel = lo; rel <= hi; ++rel) {
+    // In runs inside one line block (frames is whole blocks, so the ring's wrap is a block edge too): one
+    // shift word a run, and the written check only when a run's oldest frame predates what was written
+    // (the first second after initialize; unwritten words are junk, so they read as 0).
+    i32* d = dec;
+    for (i32 rel = lo; rel <= hi;) {
+        const u32 room = opxy::block_frames - (q & (opxy::block_frames - 1)), left_over = static_cast<u32>(hi - rel + 1);
+        const u32 n = room < left_over ? room : left_over;
         const u32 shift = static_cast<u32>(shifts[q >> 6]);
-        const i32 v = left ? high(line[q]) >> ((shift >> 16) & 15) : low(line[q]) >> (shift & 15);  // masked: unwritten words are junk
-        dec[rel - lo] = -rel > static_cast<i32>(written) ? 0 : v;
-        q = q + 1 == frames ? 0 : q + 1;
+        const u32 by = left ? (shift >> 16) & 15 : shift & 15;
+        const i32* const src = line + q;
+        if (-rel <= static_cast<i32>(written)) {
+            for (u32 k = 0; k < n; ++k) d[k] = (left ? high(src[k]) : low(src[k])) >> by;
+        } else {
+            for (u32 k = 0; k < n; ++k)
+                d[k] = -(rel + static_cast<i32>(k)) > static_cast<i32>(written) ? 0 : (left ? high(src[k]) : low(src[k])) >> by;
+        }
+        d += n;
+        rel += static_cast<i32>(n);
+        q += n;
+        if (q == frames) q = 0;
     }
     for (unsigned i = 0; i < opxy::block_frames; ++i) {
         const i32 o = at_sample<smear>(t, i);
@@ -211,6 +232,41 @@ void ring_step(opxy::i16* u_, opxy::i16* v_, u32 cells) {
         left_u = cu;
         left_v = cv;
     }
+}
+
+// The output stage's passes, each its own function: inlined into process() GCC kept them as branch loops
+// (a taken branch, ~4 cycles, every sample); alone they become zero-overhead hardware loops.
+// The limiter's peak (its gain this block came from the last one's), gain × keep, the soft clip and level,
+// both channels; returns the new peak. Half scale × gain / 8 → ±1 at 2^27, then Q31 for the clip.
+__attribute__((noinline)) i32 shape_pass(i32* loop_l, i32* loop_r, i32 peak, i32 g0, i32 g_step, i32 level) {
+    for (unsigned i = 0; i < opxy::block_frames; ++i) {
+        const i32 yl = loop_l[i], yr = loop_r[i];
+        const i32 ml = magnitude(yl), mr = magnitude(yr);
+        const i32 m = ml > mr ? ml : mr;
+        peak += multiply(m - peak, m > peak ? kAttack : kRelease);
+        const i32 g = g0 + g_step * static_cast<i32>(i + 1);
+        loop_l[i] = multiply(sat(clamp(multiply(yl, g) >> 3, (1 << 27) - 1) * 16), level);
+        loop_r[i] = multiply(sat(clamp(multiply(yr, g) >> 3, (1 << 27) - 1) * 16), level);
+    }
+    return peak;
+}
+// One channel: the send plus four times the loop, soft-clipped, into send; returns its peak magnitude.
+__attribute__((noinline)) i32 send_pass(i32* send, const i32* loop) {
+    i32 most = 0;
+    for (unsigned i = 0; i < opxy::block_frames; ++i) {
+        const i32 ll = loop[i];
+        const i32 x = sat(add(send[i], add(add(ll, ll), add(ll, ll))));
+        send[i] = x;
+        const i32 a = magnitude(x);
+        most = a > most ? a : most;
+    }
+    return most;
+}
+// Both channels' mantissas into the line's words.
+__attribute__((noinline)) void line_pass(i32* to, const i32* send_l, const i32* send_r, u32 shift_l, u32 shift_r) {
+    for (unsigned i = 0; i < opxy::block_frames; ++i)
+        to[i] = static_cast<i32>(static_cast<u32>(mantissa(send_l[i], shift_l)) << 16 |
+                                 (static_cast<u32>(mantissa(send_r[i], shift_r)) & 0xffffu));
 }
 
 // Erosion: a 64-cell Gray-Scott ring laid over one echo period. Spots seeded at random eat the
@@ -578,31 +634,12 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     const i32 g_step = (g1 - g0) >> 6;
     state.gain = aim;
 
-    // One pass: the limiter's peak (its gain this block came from the last one's), gain × keep, the
-    // soft clip and level; then the send plus four times the loop, soft-clipped, and each channel's peak
-    // for the line's block shift. Half scale × gain / 8 → ±1 at 2^27, then Q31 for the clip.
-    i32 peak = state.peak, most_l = 0, most_r = 0;
-    for (unsigned i = 0; i < opxy::block_frames; ++i) {
-        const i32 yl = loop_l[i], yr = loop_r[i];
-        const i32 ml = magnitude(yl), mr = magnitude(yr);
-        const i32 m = ml > mr ? ml : mr;
-        peak += multiply(m - peak, m > peak ? kAttack : kRelease);
-        const i32 g = g0 + g_step * static_cast<i32>(i + 1);
-        const i32 ll = multiply(sat(clamp(multiply(yl, g) >> 3, (1 << 27) - 1) * 16), level);
-        const i32 lr = multiply(sat(clamp(multiply(yr, g) >> 3, (1 << 27) - 1) * 16), level);
-        const i32 xl = sat(add(send_l[i], add(add(ll, ll), add(ll, ll))));
-        const i32 xr = sat(add(send_r[i], add(add(lr, lr), add(lr, lr))));
-        send_l[i] = xl; send_r[i] = xr;
-        const i32 al = magnitude(xl), ar = magnitude(xr);
-        most_l = al > most_l ? al : most_l;
-        most_r = ar > most_r ? ar : most_r;
-    }
-    state.peak = peak;
+    // The limiter and the soft clip, then the send sums (helpers above, each a hardware loop).
+    state.peak = shape_pass(loop_l, loop_r, state.peak, g0, g_step, level);
+    const i32 most_l = send_pass(send_l, loop_l), most_r = send_pass(send_r, loop_r);
     const u32 shift_l = headroom(most_l), shift_r = headroom(most_r);
     shifts[write >> 6] = static_cast<i32>(shift_l << 16 | shift_r);
-    for (unsigned i = 0; i < opxy::block_frames; ++i)
-        line[write + i] = static_cast<i32>(static_cast<u32>(mantissa(send_l[i], shift_l)) << 16 |
-                                           (static_cast<u32>(mantissa(send_r[i], shift_r)) & 0xffffu));
+    line_pass(line + write, send_l, send_r, shift_l, shift_r);
     state.write = write + opxy::block_frames == frames ? 0 : write + opxy::block_frames;
     state.written = written + opxy::block_frames > frames ? frames : written + opxy::block_frames;
     // The dry signal belongs to the stock mixer (no dryParameter: it stays at full).

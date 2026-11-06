@@ -143,6 +143,10 @@ floors play (a gentle, never quite clean echo).
 - **Erosion** is always on, amount = Mould from 5% (the 64-cell eating ring), renormalised by half: what it
   eats partly stays eaten, so tails decay. Its keep is taken at the block's two ends and ramps across the
   block together with the limiter's gain.
+- **Revision 9 (bit-exact, the same golden hashes):** the output stage runs as three helper passes
+  (`shape_pass`, `send_pass` ×2, `line_pass`), each a zero-overhead hardware loop; `magnitude()` is
+  branch-free (it was two jumps a call); `taps()` decodes the line in runs inside one line block (one shift
+  word a run, the written check only while the line is filling): 3–4 instructions a frame, from ~20.
 - **No drive** (removed in revision 8 for CPU): the loop's soft clip `x − x³/3` stays as the safety net.
 - **Compensation:** a 17 × 5 × 5 table (tone × feedback × Q) of 1 / the loop's peak gain (high-pass ×
   resonant low-pass × 1/peak), so Feedback is the loop gain at its peak: tails decay below 100%, and a 105%
