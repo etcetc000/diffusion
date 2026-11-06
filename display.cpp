@@ -161,6 +161,11 @@ inline void display(DisplayState& s, const opxy::draw::Input& in, Frame& frame) 
         *p = 0;
     }
     const u32 division = opxy::division(in.slots[0]);
+    // Time's caption with a dot for dotted divisions ("1/8."): the stock "1/8 dotted" ran into Feedback's title.
+    {
+        static const char* const names[8] = {"1/32", "1/32.", "1/16", "1/16.", "1/8", "1/8.", "1/4", "1/2"};
+        opxy::draw::copy(frame.header[0], opxy::draw::header_capacity, names[division]);
+    }
     const i32 elapsed = opxy::draw::clamp(in.elapsed, 0, 102);
     const i32 tone = screen::amount15(in.slots[2]), mould = screen::amount15(in.slots[3]);
     bool redraw_all = false;
