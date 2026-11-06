@@ -2,8 +2,8 @@
 #include <opxy/q31.hpp>
 
 // Diffusion: a tempo-synced dub echo whose repeats darken, smear and wobble as
-// they recirculate. A send effect: it returns only the repeats; Dry keeps the
-// source in the stock mixer.
+// they recirculate. A send effect: it returns only the repeats; the dry signal
+// stays in the stock mixer. Mould sets how far reaction-diffusion takes them.
 //
 // Three ideas come from Chase Bliss's CHOMPI firmware (MIT, see NOTICE), ported
 // from float to fixed point: the allpass diffusers of Emilie Gillet's reverb
@@ -131,25 +131,6 @@ i32 mantissa(i32 x, u32 shift) {
     return m > 32767 ? 32767 : m;
 }
 
-// One channel `age` frames before `now`, Q31, or 0 where nothing was written since initialize.
-template <bool left>
-inline i32 frame(const i32* line, const i32* shifts, u32 frames, u32 now, u32 age, u32 limit) {
-    if (age > limit) return 0;
-    const u32 at = now >= age ? now - age : now + frames - age;
-    const u32 shift = static_cast<u32>(shifts[at >> 6]);
-    return left ? high(line[at]) >> (shift >> 16) : low(line[at]) >> (shift & 15);
-}
-
-// A channel `offset` (Q8 frames) back, between its two nearest frames.
-template <bool left>
-inline i32 tap(const i32* line, const i32* shifts, u32 frames, u32 now, u32 limit, i32 offset) {
-    const u32 whole = static_cast<u32>(offset) >> 8;
-    const i32 part = offset & 255;
-    const i32 a = frame<left>(line, shifts, frames, now, whole, limit);
-    const i32 b = frame<left>(line, shifts, frames, now, whole + 1, limit);
-    return ((a >> 1) + multiply((b >> 1) - (a >> 1), part << 23)) * 2;  // in halves: b − a can pass full scale
-}
-
 // threshold / peak in Q31 above the threshold, else unity.
 i32 limiter_gain(i32 peak) {
     if (peak <= kThreshold) return kMaximum;
@@ -177,14 +158,16 @@ inline i32 at_sample(const Taps& t, unsigned i) {
     if (!smear) return o;
     return o - kSmearDelay < kLoopShortest ? kLoopShortest : o - kSmearDelay;
 }
-// Fills out[64] with one channel's taps, scaled by >> post. False (nothing written) if the span is
-// too long for the scratch, so the caller can fall back to per-sample taps.
+// Fills out[64] with one channel's taps, scaled by >> post. A block's move stays under ~30 frames (the
+// offset slews 16 a block, the warble glides ~4, right reads 4/3 as far), so the span fits the 128-word
+// scratch; the clamp only guards the scratch, should a future change move a tap further in one block.
 template <bool left, bool smear>
-bool taps(i32* out, i32 post, i32* dec, const Taps& t, const i32* line, const i32* shifts, u32 frames, u32 write, u32 written) {
+void taps(i32* out, i32 post, i32* dec, const Taps& tap, const i32* line, const i32* shifts, u32 frames, u32 write, u32 written) {
+    const i32 most_move = static_cast<i32>(kSpan - opxy::block_frames - 2) << 8;
+    const Taps t = {tap.offset, tap.move > most_move ? most_move : tap.move < -most_move ? -most_move : tap.move};
     const i32 w0 = at_sample<smear>(t, 0) >> 8, w1 = at_sample<smear>(t, opxy::block_frames - 1) >> 8;
     const i32 most = w0 > w1 ? w0 : w1, least = w0 < w1 ? w0 : w1;
     const i32 lo = -most - 1, hi = static_cast<i32>(opxy::block_frames) - 1 - least;  // relative to write
-    if (hi - lo + 1 > static_cast<i32>(kSpan)) return false;
     u32 q = static_cast<u32>(static_cast<i32>(write) + lo + (static_cast<i32>(write) + lo < 0 ? static_cast<i32>(frames) : 0));
     // In runs inside one line block (frames is whole blocks, so the ring's wrap is a block edge too): one
     // shift word a run, and the written check only when a run's oldest frame predates what was written
@@ -213,7 +196,6 @@ bool taps(i32* out, i32 post, i32* dec, const Taps& t, const i32* line, const i3
         const i32 a = dec[k], b = dec[k - 1];
         out[i] = (((a >> 1) + multiply((b >> 1) - (a >> 1), (o & 255) << 23)) * 2) >> post;
     }
-    return true;
 }
 
 // One Gray-Scott step of a ring (Q15; F .035, k .062, Du .2, Dv .1), in place.
@@ -339,6 +321,7 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
         state.smooth_mould = mould_amount;
         state.gain = kMaximum;
         state.seed = 1;
+        state.shift_seed = 1;  // a first draw of 0's sequence (12345) seeded the shift ring at once: bloom from the start
         for (u32 c = 0; c < erode_cells; ++c) state.erode_u[c] = 32767;
     }
     state.smooth_fb += (feedback - state.smooth_fb) >> 2;
@@ -482,15 +465,8 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     // Pass 2: the repeats, which are also the output. Reads stay ≥ 64 frames back, before this block.
     const u32 write = state.write, written = state.written;
     const Taps out_l = {state.offset_l, end_l - state.offset_l}, out_r = {state.offset_r, end_r - state.offset_r};
-    if (!taps<true, false>(left, 0, dec, out_l, line, shifts, frames, write, written) ||
-        !taps<false, false>(right, 0, dec, out_r, line, shifts, frames, write, written)) {
-        u32 now = write;
-        for (unsigned i = 0; i < opxy::block_frames; ++i) {
-            left[i] = tap<true>(line, shifts, frames, now, written + i, at_sample<false>(out_l, i));
-            right[i] = tap<false>(line, shifts, frames, now, written + i, at_sample<false>(out_r, i));
-            now = now + 1 == frames ? 0 : now + 1;
-        }
-    }
+    taps<true, false>(left, 0, dec, out_l, line, shifts, frames, write, written);
+    taps<false, false>(right, 0, dec, out_r, line, shifts, frames, write, written);
     state.offset_l = end_l;
     state.offset_r = end_r;
 
@@ -501,15 +477,8 @@ void process(State& state, opxy::Buffer buffer, const opxy::Transport& transport
     const i32 level_plain = multiply(fb_q30, compensation_q29) * 2;  // Q29, at most ~3.1
     u32 ptr = state.smear_ptr;
     if (smear_on || smear_was) {
-        if (!taps<true, true>(loop_l, 1, dec, out_l, line, shifts, frames, write, written) ||
-            !taps<false, true>(loop_r, 1, dec, out_r, line, shifts, frames, write, written)) {
-            u32 now = write;
-            for (unsigned i = 0; i < opxy::block_frames; ++i) {
-                loop_l[i] = tap<true>(line, shifts, frames, now, written + i, at_sample<true>(out_l, i)) >> 1;
-                loop_r[i] = tap<false>(line, shifts, frames, now, written + i, at_sample<true>(out_r, i)) >> 1;
-                now = now + 1 == frames ? 0 : now + 1;
-            }
-        }
+        taps<true, true>(loop_l, 1, dec, out_l, line, shifts, frames, write, written);
+        taps<false, true>(loop_r, 1, dec, out_r, line, shifts, frames, write, written);
         // Gillet's allpass: acc = x + k·tail; write acc; out = tail − k·acc. A stage at a time over the
         // block: each reads >= 149 samples back and owns its own stretch of the ring, so the order is free
         // (bit-exact with sample by sample). Runs split where a pointer wraps: no masks in the inner loop.

@@ -3,9 +3,9 @@
 
 // Diffusion's send page: Reaction's halftone, mirrored and inverted. A lit carpet of dots in which a
 // Gray-Scott mould eats dark channels: a front enters at the left edge once per echo division (at
-// 120 BPM; the page sees no tempo) and drifts right, spreading as it ages. Time sets the scale and
+// the project tempo once the SDK's drawing input carries one, 120 BPM until then) and drifts right, spreading as it ages. Time sets the scale and
 // drift, Feedback how long channels live (kill rate; past 100% the labyrinth spreads), Tone how tall
-// a front is and how far its entry warbles, Dry the carpet's level. It keeps moving with nothing playing:
+// a front is and how far its entry warbles, Mould how often spots eat into the carpet. It keeps moving with nothing playing:
 // the owner's choice over the still-at-rest rule. At most 16 dots redraw a frame, largest change first.
 namespace diffusion {
 namespace screen {
@@ -112,8 +112,6 @@ inline void front(DisplayState& s, i32 tone) {
     }
 }
 
-// A dot's level 0..15: the inverted field (the carpet lit where no mould is), sampled bilinearly at
-// the dot's centre minus the drift not yet shifted, scaled by Dry.
 // A round mould spot (about 0.8 dots) at a cell position, Q8 cells.
 inline void spot(DisplayState& s, i32 cx, i32 cy) {
     const i32 r = (205 * static_cast<i32>(s.zq)) >> 2;
@@ -129,6 +127,8 @@ inline void spot(DisplayState& s, i32 cx, i32 cy) {
     }
 }
 
+// A dot's level 0..15: the inverted field (the carpet lit where no mould is), sampled bilinearly at
+// the dot's centre minus the drift not yet shifted, scaled to top_level (14).
 inline u32 target(const DisplayState& s, u32 i, u32 j, i32 top_level) {
     const opxy::i16* v = s.v[s.side];
     const i32 qx = static_cast<i32>(s.col_q8[i]) - s.travel;
@@ -144,6 +144,14 @@ inline u32 target(const DisplayState& s, u32 i, u32 j, i32 top_level) {
     const i32 lit = 32767 - clip15(mean * 3 + (mean >> 2));
     return static_cast<u32>((lit * top_level + 16384) >> 15);
 }
+
+// The project tempo for the page, as the audio callback's Transport::bpm_x10. The SDK's drawing input
+// has no tempo yet (SDK 1.10); if a release adds a `bpm_x10` field to opxy::draw::Input, this picks it
+// up with no other change (0 there, as in Transport, means no tempo). Until then: 0, drawn at 120 BPM.
+template <class In> auto input_bpm_x10(const In& in, int) -> decltype(static_cast<u32>(in.bpm_x10)) {
+    return static_cast<u32>(in.bpm_x10);
+}
+template <class In> u32 input_bpm_x10(const In&, long) { return 0; }
 }  // namespace screen
 
 inline void display_reset(DisplayState& state) { state.started = 0; }
@@ -189,14 +197,17 @@ inline void display(DisplayState& s, const opxy::draw::Input& in, Frame& frame) 
     }
     s.wob += ((s.wob_target - s.wob) * s.wob_coef) >> 15;
 
-    // A front each echo period: the division's sixteenths of a quarter at 120 BPM (32 Q10 s each).
+    // A front each echo period: the division's sixteenths at the tempo (32 Q10 s each at 120 BPM; the
+    // page runs at a quarter of real time). Tempo also scales the drift, so echoes keep their spacing.
+    const u32 bpm = screen::input_bpm_x10(in, 0);
+    const i32 bpm_x10 = static_cast<i32>(bpm >= 200 && bpm <= 9990 ? bpm : 1200);
     s.clock += elapsed;
-    const i32 period = static_cast<i32>(opxy::division_sixteenths[division]) * 32;
+    const i32 period = static_cast<i32>(opxy::division_sixteenths[division]) * 32 * 1200 / bpm_x10;
     if (s.clock >= period) { s.clock -= period; if (s.clock > period) s.clock = 0; screen::front(s, tone); }
 
     // Drift right; whole cells shift the field, the part of a cell left over shifts the sampling,
     // so the fronts glide across the dots instead of hopping a cell at a time.
-    s.travel += ((screen::drift_q8[division] * elapsed) >> 10) * static_cast<i32>(s.zq) >> 2;
+    s.travel += ((((screen::drift_q8[division] * bpm_x10) / 1200) * elapsed) >> 10) * static_cast<i32>(s.zq) >> 2;
     while (s.travel >= 256) { screen::shift(s); s.travel -= 256; }
 
     // Feedback: kill rate .068 at none (echoes die at the seam), .0605 at 60% (they persist across

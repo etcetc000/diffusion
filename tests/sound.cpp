@@ -356,12 +356,12 @@ opxy::u32 fnv(const Run& run) {
 }
 void test_golden() {
     static const Golden cases[] = {
-        {"defaults", .6, .35, 5, .5, false, 0x8f2c06d2},     {"tone 0", .6, 0, 5, .5, false, 0x61b0c9ef},
-        {"tone 1", .6, 1, 5, .5, false, 0xd434f34e},        {"feedback 0", 0, .35, 5, .5, false, 0x1fd0e0ed},
-        {"feedback 0.9", .9, .35, 5, .5, false, 0xce22ddb7}, {"feedback 1.0", 1, .35, 5, .5, false, 0xd74b29ab},
-        {"feedback 1.05", 1.05, .6, 5, .5, false, 0xd2bc99f1}, {"1/32", .6, .35, 0, .5, false, 0x595d6ed4},
-        {"1/2", .7, .35, 7, .5, false, 0x4042db91},          {"tempo change", .6, .35, 5, .5, true, 0xb3c33176},
-        {"quiet send", .6, .35, 5, .0005, false, 0xabfd21f8},
+        {"defaults", .6, .35, 5, .5, false, 0xbf8cda52},     {"tone 0", .6, 0, 5, .5, false, 0x463cef3f},
+        {"tone 1", .6, 1, 5, .5, false, 0xac57b069},        {"feedback 0", 0, .35, 5, .5, false, 0x1fd0e0ed},
+        {"feedback 0.9", .9, .35, 5, .5, false, 0xd9a9df0e}, {"feedback 1.0", 1, .35, 5, .5, false, 0x426751eb},
+        {"feedback 1.05", 1.05, .6, 5, .5, false, 0x4b83ae7d}, {"1/32", .6, .35, 0, .5, false, 0x20710e2b},
+        {"1/2", .7, .35, 7, .5, false, 0x872b5ec0},          {"tempo change", .6, .35, 5, .5, true, 0x065b0ee2},
+        {"quiet send", .6, .35, 5, .0005, false, 0x2088a97e},
     };
     bool ok = true;
     for (const Golden& g : cases) {

@@ -45,7 +45,18 @@ Run run(double time, double feedback, double tone, double mould, double seconds)
 }
 }
 
+// The page's tempo hook: reads a bpm_x10 field when the drawing input has one, else 0 (120 BPM).
+struct TempoInput { opxy::u32 bpm_x10; };
+void test_tempo_hook() {
+    opxy::draw::Input plain;
+    std::memset(&plain, 0, sizeof plain);
+    const TempoInput with = {1375};
+    check(diffusion::screen::input_bpm_x10(with, 0) == 1375, "page: the tempo hook misses a bpm_x10 field");
+    check(diffusion::screen::input_bpm_x10(plain, 0) == 0, "page: the tempo hook reads a tempo the SDK does not give");
+}
+
 int main() {
+    test_tempo_hook();
     const Run dub = run(.6875, .6 / 1.05, .35, 1, 8), fast = run(.0625, 1, 1, .5, 8), slow = run(.9375, .3, 0, 0, 8);
     std::printf("  page: dub avg %.1f peak %u, 1/32 at 105%% avg %.1f peak %u, 1/2 avg %.1f peak %u nodes a frame; captions %s, %s\n",
                 dub.average, dub.peak, fast.average, fast.peak, slow.average, slow.peak, dub.caption, fast.caption);
