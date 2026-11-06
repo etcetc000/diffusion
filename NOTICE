@@ -1,6 +1,6 @@
 Diffusion ports ideas and structure from CHOMPI (Chase Bliss / CHOMPI Club),
 https://github.com/CHOMPI-Club/CHOMPI, firmware/chompi-tape/code/src/, MIT License:
-Warble.h (random tape wow), limiter.h and DSPEngine::ApplyFx (limiter, drive makeup).
+Warble.h (random tape wow) and limiter.h with DSPEngine::ApplyFx (the loop limiter; its drive was removed in revision 8).
 Copyright (c) 2026 CHOMPI Club; MIT License, the same terms as below.
 
 The smear allpasses follow fx_engine.h and reverb.h as included there:
