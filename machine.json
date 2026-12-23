@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sdk": "1.8",
+  "sdk": "^2.0",
   "kind": "effect",
   "description": "Dub echo grown over by mould: reaction-diffusion rings cycle wow, resonance, orbit, wear and bloom through eroding repeats; Mould sets how wild."
 }

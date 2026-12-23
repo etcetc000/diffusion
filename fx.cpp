@@ -1,5 +1,5 @@
 #include "core.h"
-#include <opxy/q31.hpp>
+#include <opxy/math/Q31.hpp>
 
 // Diffusion: a tempo-synced dub echo whose repeats darken, smear and wobble as
 // they recirculate. A send effect: it returns only the repeats; the dry signal

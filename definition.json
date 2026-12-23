@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "diffusion",
   "name": "Diffusion",
   "parameters": [
@@ -12,7 +12,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "division"
+      "slot": 0,
+      "unit": "none",
+      "caption": "division"
     },
     {
       "id": "feedback",
@@ -23,7 +25,9 @@
         "minimum": 0,
         "maximum": 1.05
       },
-      "display": "percent"
+      "slot": 1,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "tone",
@@ -34,7 +38,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 2,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "mould",
@@ -45,7 +51,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 3,
+      "unit": "none",
+      "caption": "stock00to99"
     }
   ],
   "presets": {
@@ -92,5 +100,30 @@
       "texts": 0,
       "palette": 11
     }
+  },
+  "savedOrder": {
+    "parameters": [
+      [
+        "time",
+        false,
+        []
+      ],
+      [
+        "feedback",
+        false,
+        []
+      ],
+      [
+        "tone",
+        false,
+        []
+      ],
+      [
+        "mould",
+        false,
+        []
+      ]
+    ],
+    "shift": []
   }
 }

@@ -7,7 +7,7 @@ permissions:
   contents: read
 env:
   # Development follows staging; pin a compatible SDK commit for a release.
-  OPEN_XY_REF: 71566d29f0087c793f392e9c09768ae3c866a379  # open-xy main (SDK 0.0.5); bump after testing a newer one
+  OPEN_XY_REF: e7097bbcaa525cb4422cd9380c1b9857d55a7843
 jobs:
   machine:
     runs-on: ubuntu-latest

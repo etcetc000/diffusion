@@ -32,7 +32,7 @@ Run run(double time, double feedback, double tone, double mould, double seconds)
     u32 total = 0, measured = 0;
     for (u32 n = 0; n < static_cast<u32>(seconds * 30); ++n) {
         previous = frame;
-        diffusion::display(state, in, frame);
+        diffusion::display(state, opxy::EffectScreenInput{in, false, {}, {}, {}}, frame);
         r.valid = r.valid && opxy::draw::valid(frame);
         u32 changed = 0;
         for (u32 i = 0; i < diffusion::Frame::node_count; ++i)

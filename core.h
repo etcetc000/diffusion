@@ -1,5 +1,5 @@
 #pragma once
-#include <opxy/effect.hpp>
+#include <opxy/effect/Effect.hpp>
 
 namespace diffusion {
 // The buffer's last words hold the smear allpasses (a power of two, Gillet's

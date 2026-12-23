@@ -1,5 +1,5 @@
 #include "display.h"
-#include <opxy/effect.hpp>
+#include <opxy/effect/Effect.hpp>
 
 // Diffusion's send page: Reaction's halftone, mirrored and inverted. A lit carpet of dots in which a
 // Gray-Scott mould eats dark channels: a front enters at the left edge once per echo division (at
@@ -156,26 +156,26 @@ template <class In> u32 input_bpm_x10(const In&, long) { return 0; }
 
 inline void display_reset(DisplayState& state) { state.started = 0; }
 
-inline void display(DisplayState& s, const opxy::draw::Input& in, Frame& frame) {
+inline void display(DisplayState& s, const opxy::EffectScreenInput& in, Frame& frame) {
     using opxy::i32;
     using opxy::u32;
     // Feedback's caption in real units: 0..105 %, where the stock value tops out at 100.
     {
-        const i32 percent = (screen::amount15(in.slots[1]) * 105 + 16384) >> 15;
+        const i32 percent = (screen::amount15(in.slots()[1]) * 105 + 16384) >> 15;
         char* p = frame.header[1];
         if (percent >= 100) *p++ = '1';
         if (percent >= 10) *p++ = static_cast<char>('0' + (percent >= 100 ? percent - 100 : percent) / 10);
         *p++ = static_cast<char>('0' + percent % 10);
         *p = 0;
     }
-    const u32 division = opxy::division(in.slots[0]);
+    const u32 division = opxy::division(in.slots()[0]);
     // Time's caption with a dot for dotted divisions ("1/8."): the stock "1/8 dotted" ran into Feedback's title.
     {
         static const char* const names[8] = {"1/32", "1/32.", "1/16", "1/16.", "1/8", "1/8.", "1/4", "1/2"};
         opxy::draw::copy(frame.header[0], opxy::draw::header_capacity, names[division]);
     }
-    const i32 elapsed = opxy::draw::clamp(in.elapsed, 0, 102);
-    const i32 tone = screen::amount15(in.slots[2]), mould = screen::amount15(in.slots[3]);
+    const i32 elapsed = opxy::draw::clamp(in.elapsed(), 0, 102);
+    const i32 tone = screen::amount15(in.slots()[2]), mould = screen::amount15(in.slots()[3]);
     bool redraw_all = false;
     if (!s.started) {  // entering the page: a clean lit carpet, every dot placed
         if (!s.lfsr) s.lfsr = 0xace1u;
@@ -212,8 +212,8 @@ inline void display(DisplayState& s, const opxy::draw::Input& in, Frame& frame) 
 
     // Feedback: kill rate .068 at none (echoes die at the seam), .0605 at 60% (they persist across
     // the carpet) and .055 at 105% (the labyrinth fills it).
-    const i32 k = 2228 - ((screen::amount15(in.slots[1]) * 426) >> 15);
-    const i32 steps = in.reduced_motion ? 2 : opxy::draw::clamp((elapsed * 240) >> 10, 1, 8);
+    const i32 k = 2228 - ((screen::amount15(in.slots()[1]) * 426) >> 15);
+    const i32 steps = in.reducedMotion() ? 2 : opxy::draw::clamp((elapsed * 240) >> 10, 1, 8);
     for (i32 n = 0; n < steps; ++n) screen::grow(s, k);
 
     // Mould: random spots of the mould eat into the carpet anywhere, up to ~8 a second, as the sound's
@@ -236,7 +236,7 @@ inline void display(DisplayState& s, const opxy::draw::Input& in, Frame& frame) 
         if (redraw_all) {
             s.drawn[d] = static_cast<opxy::u8>(level);
             if (level) opxy::draw::place(frame, d, screen::left_q10 + static_cast<i32>(i) * screen::pitch_q10, screen::top_q10 + static_cast<i32>(j) * screen::pitch_q10,
-                                         screen::level_scale[level], screen::level_shade[level], opxy::draw::fill_and_stroke);
+                                         screen::level_scale[level], screen::level_shade[level], opxy::draw::Paint::fill_and_stroke);
             else opxy::draw::hide(frame, d);
         } else if (change) {
             const u32 b = change >= 8 ? 0 : change >= 4 ? 1 : change >= 2 ? 2 : 3;
@@ -250,7 +250,7 @@ inline void display(DisplayState& s, const opxy::draw::Input& in, Frame& frame) 
             const u32 di = bucket[b][e] & 63, dj = (bucket[b][e] >> 6) & 15, level = bucket[b][e] >> 10, d = dj * dots_x + di;
             s.drawn[d] = static_cast<opxy::u8>(level);
             if (level) opxy::draw::place(frame, d, screen::left_q10 + static_cast<i32>(di) * screen::pitch_q10, screen::top_q10 + static_cast<i32>(dj) * screen::pitch_q10,
-                                         screen::level_scale[level], screen::level_shade[level], opxy::draw::fill_and_stroke);
+                                         screen::level_scale[level], screen::level_shade[level], opxy::draw::Paint::fill_and_stroke);
             else opxy::draw::hide(frame, d);
         }
     s.cursor_i += 5; if (s.cursor_i >= dots_x) s.cursor_i -= dots_x;
